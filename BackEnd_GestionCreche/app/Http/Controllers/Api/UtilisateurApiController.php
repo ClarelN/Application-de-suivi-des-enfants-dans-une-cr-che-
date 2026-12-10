@@ -11,9 +11,16 @@ use Illuminate\Validation\Rule;
 
 class UtilisateurApiController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return UtilisateurResource::collection(Utilisateur::paginate(50));
+        $request->validate(['role' => 'nullable|in:administrateur,educateur,parent']);
+
+        $utilisateurs = Utilisateur::query()
+            ->when($request->role, fn ($q, $role) => $q->where('role', $role))
+            ->orderBy('nom')
+            ->paginate(50);
+
+        return UtilisateurResource::collection($utilisateurs);
     }
 
     public function store(Request $request)

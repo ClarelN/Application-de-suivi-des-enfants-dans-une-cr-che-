@@ -10,9 +10,12 @@ use Illuminate\Support\Facades\Auth;
 
 class IncidentController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $incidents = Incident::with('enfant')->latest()->paginate(20);
+        $incidents = Incident::with('enfant')
+            ->when($request->has('traite'), fn ($q) => $q->where('traite', $request->boolean('traite')))
+            ->latest('date')
+            ->paginate(20);
         return IncidentResource::collection($incidents);
     }
 
@@ -22,7 +25,7 @@ class IncidentController extends Controller
             'type'        => 'required|string|max:255',
             'description' => 'nullable|string',
             'gravite'     => 'required|in:faible,moyen,eleve',
-            'enfant_id'   => 'nullable|exists:enfants,id',
+            'enfant_id'   => 'required|exists:enfants,id',
             'date'        => 'required|date',
         ]);
 

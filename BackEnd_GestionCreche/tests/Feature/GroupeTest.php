@@ -13,7 +13,7 @@ class GroupeTest extends TestCase
 
     private function auth(): void
     {
-        $this->actingAs(Utilisateur::factory()->create(), 'sanctum');
+        $this->actingAs(Utilisateur::factory()->admin()->create(), 'sanctum');
     }
 
     public function test_index_retourne_200(): void

@@ -10,14 +10,22 @@ use Illuminate\Http\Request;
 
 class FactureController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $factures = Facture::with('enfant')->latest()->paginate(50);
+        $request->validate(['statut' => 'nullable|in:en_attente,partiellement_regle,regle,impaye']);
+
+        $factures = Facture::with('enfant')
+            ->when($request->statut === 'impaye', fn ($q) => $q->where('statut', '!=', 'regle'))
+            ->when($request->statut && $request->statut !== 'impaye', fn ($q) => $q->where('statut', $request->statut))
+            ->latest()
+            ->paginate(50);
         return FactureResource::collection($factures);
     }
 
     public function paiement(Request $request, Facture $facture)
     {
+        abort_if($facture->statut === 'regle', 422, 'Cette facture est déjà réglée.');
+
         $request->validate([
             'montant' => 'required|numeric|min:0.01',
             'mode'    => 'required|in:especes,virement,cheque,carte',

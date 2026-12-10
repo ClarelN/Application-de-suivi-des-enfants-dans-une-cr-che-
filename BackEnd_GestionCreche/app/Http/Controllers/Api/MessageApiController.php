@@ -19,8 +19,10 @@ class MessageApiController extends Controller
         $userId = Auth::id();
 
         $messages = Message::with('expediteur', 'destinataire')
-            ->where('expediteur_id', $userId)
-            ->orWhere('destinataire_id', $userId)
+            ->where(fn ($q) => $q->where('expediteur_id', $userId)->orWhere('destinataire_id', $userId))
+            ->when(request()->has('lu'), fn ($q) => $q
+                ->where('destinataire_id', $userId)
+                ->where('lu', request()->boolean('lu')))
             ->latest()
             ->get();
 
@@ -56,40 +58,54 @@ class MessageApiController extends Controller
     // GET /messages/contacts — contacts filtrés par classe
     public function contacts()
     {
+        return UtilisateurResource::collection($this->contactsQuery()->get());
+    }
+
+    private function contactIds()
+    {
+        return $this->contactsQuery()->pluck('id');
+    }
+
+    private function authorizeParticipant(Message $message): void
+    {
+        abort_unless(
+            in_array(Auth::id(), [$message->expediteur_id, $message->destinataire_id], true),
+            403,
+            'Ce message ne vous est pas destiné.'
+        );
+    }
+
+    private function contactsQuery()
+    {
         $user = Auth::user();
 
         if ($user->role === 'parent') {
-            // Éducateurs des classes où sont inscrits ses enfants + admin
-            $groupIds = $user->enfants()->pluck('groupe_id')->unique();
+            // Éducateurs des groupes de ses enfants, et l'administration.
+            $groupIds = $user->enfants()->pluck('groupe_id')->filter()->unique();
 
-            $educators = Utilisateur::where('role', 'educateur')
-                ->where('actif', true)
-                ->whereHas('groupes', fn($q) => $q->whereIn('groupes.id', $groupIds))
-                ->get();
-
-            $admins = Utilisateur::where('role', 'administrateur')
-                ->where('actif', true)
-                ->get();
-
-            $contacts = $educators->merge($admins)->unique('id')->values();
-
-        } elseif ($user->role === 'educateur') {
-            // Parents des enfants inscrits dans ses classes
-            $groupIds = $user->groupes()->pluck('groupes.id');
-
-            $contacts = Utilisateur::where('role', 'parent')
-                ->where('actif', true)
-                ->whereHas('enfants', fn($q) => $q->whereIn('groupe_id', $groupIds))
-                ->get();
-
-        } else {
-            // Admin : tout le monde sauf lui-même
-            $contacts = Utilisateur::where('id', '!=', $user->id)
-                ->where('actif', true)
-                ->get();
+            return Utilisateur::where('actif', true)
+                ->where(fn ($q) => $q
+                    ->where('role', 'administrateur')
+                    ->orWhere(fn ($q) => $q
+                        ->where('role', 'educateur')
+                        ->whereHas('groupes', fn ($g) => $g->whereIn('groupes.id', $groupIds))));
         }
 
-        return UtilisateurResource::collection($contacts);
+        if ($user->role === 'educateur') {
+            // Parents des enfants de ses groupes, collègues et administration.
+            $groupIds = $user->groupes()->pluck('groupes.id');
+
+            return Utilisateur::where('actif', true)
+                ->where('id', '!=', $user->id)
+                ->where(fn ($q) => $q
+                    ->whereIn('role', ['administrateur', 'educateur'])
+                    ->orWhere(fn ($q) => $q
+                        ->where('role', 'parent')
+                        ->whereHas('enfants', fn ($e) => $e->whereIn('groupe_id', $groupIds))));
+        }
+
+        // Administrateur : tous les comptes actifs sauf le sien.
+        return Utilisateur::where('id', '!=', $user->id)->where('actif', true);
     }
 
     // GET /messages/conversation/{userId} — échange avec un contact précis
@@ -151,6 +167,10 @@ class MessageApiController extends Controller
             }
         }
 
+        if (! $this->contactIds()->contains((int) $request->destinataire_id)) {
+            return response()->json(['message' => 'Ce destinataire ne fait pas partie de vos contacts.'], 403);
+        }
+
         $message = Message::create($data);
 
         return (new MessageResource($message->load('expediteur', 'destinataire')))
@@ -160,6 +180,7 @@ class MessageApiController extends Controller
     // PATCH /messages/{message} — marquer comme lu
     public function update(Request $request, Message $message)
     {
+        abort_unless($message->destinataire_id === Auth::id(), 403, 'Seul le destinataire peut marquer ce message comme lu.');
         $message->update(['lu' => true]);
 
         return new MessageResource($message->load('expediteur'));
@@ -168,7 +189,11 @@ class MessageApiController extends Controller
     // GET /messages/{message} — voir + marquer comme lu
     public function show(Message $message)
     {
-        $message->marquerLu();
+        $this->authorizeParticipant($message);
+
+        if ($message->destinataire_id === Auth::id()) {
+            $message->marquerLu();
+        }
 
         return new MessageResource($message->load('expediteur', 'destinataire'));
     }
@@ -176,6 +201,8 @@ class MessageApiController extends Controller
     // DELETE /messages/{message}
     public function destroy(Message $message)
     {
+        abort_unless($message->expediteur_id === Auth::id(), 403, 'Seul l\'expéditeur peut supprimer ce message.');
+
         if ($message->fichier_chemin) {
             Storage::disk('public')->delete($message->fichier_chemin);
         }

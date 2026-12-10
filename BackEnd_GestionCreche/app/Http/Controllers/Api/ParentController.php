@@ -32,7 +32,8 @@ class ParentController extends Controller
             ->first();
 
         $resource = (new EnfantResource($enfant))->toArray(request());
-        $resource['statut_presence'] = $presence?->status ?? 'present';
+        // null tant que l'éducateur n'a pas fait l'appel du jour.
+        $resource['statut_presence'] = $presence?->status;
 
         return response()->json(['data' => $resource]);
     }
@@ -50,6 +51,33 @@ class ParentController extends Controller
         return SuiviJournalierResource::collection($suivis);
     }
 
+    // GET /parent/suivi-today — suivi du jour du premier enfant
+    public function suiviToday()
+    {
+        $enfantIds = Auth::user()->enfants()->pluck('enfants.id');
+
+        $suivi = SuiviJournalier::whereIn('enfant_id', $enfantIds)
+            ->whereDate('date', Carbon::today())
+            ->first();
+
+        return response()->json(['data' => $suivi ? new SuiviJournalierResource($suivi) : null]);
+    }
+
+    // GET /parent/facture-pending — plus ancienne facture non soldée
+    public function facturePending()
+    {
+        $enfantIds = Auth::user()->enfants()->pluck('enfants.id');
+
+        $facture = \App\Models\Facture::with('enfant')
+            ->whereIn('enfant_id', $enfantIds)
+            ->where('statut', '!=', 'regle')
+            ->orderBy('annee')
+            ->orderBy('mois')
+            ->first();
+
+        return response()->json(['data' => $facture ? new FactureResource($facture) : null]);
+    }
+
     // GET /parent/factures — factures des enfants du parent connecté
     public function factures()
     {
@@ -63,12 +91,21 @@ class ParentController extends Controller
         return FactureResource::collection($factures);
     }
 
-    // POST /parent/absences — signaler une absence
+    private const MAX_ABSENCE_DAYS = 60;
+
+    private static function maxAbsenceEnd(Request $request): string
+    {
+        $debut = strtotime((string) $request->input('date_debut')) ?: time();
+
+        return date('Y-m-d', strtotime('+' . self::MAX_ABSENCE_DAYS . ' days', $debut));
+    }
+
+    // POST /parent/absences — signaler une absence (60 jours maximum)
     public function signalerAbsence(Request $request)
     {
         $request->validate([
             'date_debut' => 'required|date',
-            'date_fin'   => 'nullable|date|after_or_equal:date_debut',
+            'date_fin'   => 'nullable|date|after_or_equal:date_debut|before_or_equal:' . self::maxAbsenceEnd($request),
             'motif'      => 'required|string|max:255',
             'note'       => 'nullable|string',
         ]);

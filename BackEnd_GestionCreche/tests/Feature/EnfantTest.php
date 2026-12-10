@@ -14,7 +14,7 @@ class EnfantTest extends TestCase
 
     private function auth(): Utilisateur
     {
-        $user = Utilisateur::factory()->create();
+        $user = Utilisateur::factory()->admin()->create();
         $this->actingAs($user, 'sanctum');
         return $user;
     }
