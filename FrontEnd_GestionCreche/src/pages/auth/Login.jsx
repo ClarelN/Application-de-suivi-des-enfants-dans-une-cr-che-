@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Navigate, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { User, Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { LogoIcon, LogoText } from "./Splash";
-import api from "../../services/api";
+import { apiErrorMessage } from "../../services/api";
+import { login } from "../../services/auth";
+import { currentSpace, getUser, homeFor } from "../../services/session";
 
 const ROLE_COLORS = {
   edu:    "#1D9E75",
@@ -21,32 +23,33 @@ export default function Login() {
   const [showPass, setShowPass] = useState(false);
   const [loading,  setLoading]  = useState(false);
   const [error,    setError]    = useState("");
+  const [params]  = useSearchParams();
+  const notice    = params.get("expired") ? "Votre session a expiré. Reconnectez-vous." : "";
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!email || !password) {
+      setError("Renseignez votre adresse e-mail et votre mot de passe.");
+      return;
+    }
     setError(""); setLoading(true);
     try {
-      const res = await api.post("/login", { email, password });
-      localStorage.setItem("token", res.data.token);
-      localStorage.setItem("user", JSON.stringify(res.data.user));
-      const r = res.data.user.role;
-      if (r === "admin")       navigate("/admin/dashboard");
-      else if (r === "parent") navigate("/parent/dashboard");
-      else                     navigate("/edu/dashboard");
-    } catch {
-      setError("Identifiants incorrects. Veuillez réessayer.");
+      const user = await login(email.trim(), password);
+      const from = location.state?.from;
+      const home = homeFor(user);
+      // On ne renvoie vers la page d'origine que si elle appartient à l'espace de l'utilisateur.
+      navigate(from && from.startsWith(home.split("/").slice(0, 2).join("/")) ? from : home, { replace: true });
+    } catch (err) {
+      const status = err.response?.status;
+      if (status === 401) setError("Adresse e-mail ou mot de passe incorrect.");
+      else if (status === 429) setError("Trop de tentatives. Patientez une minute avant de réessayer.");
+      else setError(apiErrorMessage(err));
     } finally {
       setLoading(false);
     }
   };
 
-  // Test sans backend
-  const handleTest = () => {
-    localStorage.setItem("user", JSON.stringify({ nom:"Dupont", prenom:"Marie", role }));
-    if (role === "admin")       navigate("/admin/dashboard");
-    else if (role === "parent") navigate("/parent/dashboard");
-    else                        navigate("/edu/dashboard");
-  };
+  if (currentSpace()) return <Navigate to={homeFor(getUser())} replace />;
 
   return (
     <>
@@ -122,6 +125,10 @@ export default function Login() {
           width: 100%; padding: 10px; background: transparent; border: none;
           color: #888780; font-size: 13px; cursor: pointer;
           font-family: 'Nunito Sans',sans-serif; text-align: center;
+        }
+        .login-notice {
+          background: #FAEEDA; color: #7A4D0F; border-radius: 10px;
+          padding: 10px 12px; font-size: 13px; margin-bottom: 14px;
         }
         .login-error {
           background: #FCEBEB; border-radius: 10px;
@@ -241,33 +248,37 @@ export default function Login() {
             </div>
 
             {/* Formulaire */}
-            <form className="login-form login-pc" onSubmit={handleSubmit}>
+            <form className="login-form login-pc" onSubmit={handleSubmit} noValidate>
+
+              {notice && <div className="login-notice" role="status">{notice}</div>}
 
               <div className="login-field">
-                <label className="login-label">Nom Utilisateur</label>
+                <label className="login-label" htmlFor="login-email">Adresse e-mail</label>
                 <div className="login-input-wrap">
-                  <input className="login-input" type="email" required
+                  <input id="login-email" className="login-input" type="email" required
+                    autoComplete="username" autoFocus
                     value={email} onChange={e => setEmail(e.target.value)}
-                    placeholder="PRAJESH SHAKYA"/>
-                  <User size={18} color="#B4B2A9"/>
+                    placeholder="vous@exemple.com"/>
+                  <User size={18} color="#B4B2A9" aria-hidden="true"/>
                 </div>
               </div>
 
               <div className="login-field">
-                <label className="login-label">Mot de passe</label>
+                <label className="login-label" htmlFor="login-password">Mot de passe</label>
                 <div className="login-input-wrap">
-                  <input className="login-input"
+                  <input id="login-password" className="login-input"
                     type={showPass ? "text" : "password"} required
-                    value={password} onChange={e => setPassword(e.target.value)}
-                    placeholder="••••••••••••••••••••"/>
+                    autoComplete="current-password"
+                    value={password} onChange={e => setPassword(e.target.value)}/>
                   <button type="button" className="login-icon-btn"
+                    aria-label={showPass ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                     onClick={() => setShowPass(s => !s)}>
                     {showPass ? <EyeOff size={18}/> : <Eye size={18}/>}
                   </button>
                 </div>
               </div>
 
-              {error && <div className="login-error">{error}</div>}
+              {error && <div className="login-error" role="alert">{error}</div>}
 
               <button type="submit" className="login-btn" disabled={loading}
                 style={{
@@ -276,42 +287,8 @@ export default function Login() {
                   boxShadow: `0 4px 18px ${btnColor}55`,
                   opacity: loading ? 0.75 : 1,
                 }}>
-                {loading ? "Connexion..." : "Login"}
+                {loading ? "Connexion…" : "Se connecter"}
               </button>
-
-                {/* Boutons de test — à retirer en production */}
-                <div style={{
-                marginTop: 10, padding: 14, background: "#F8F8F6",
-                borderRadius: 12, border: "1px dashed #E0DED6",
-                }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "#B4B2A9", textAlign: "center", marginBottom: 10, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                    Test sans backend
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-                    {[
-                    ["Éducateur", "edu",    "#1D9E75", "/edu/dashboard"],
-                    ["Parent",    "parent", "#D85A30", "/parent/dashboard"],
-                    ["Admin",     "admin",  "#534AB7", "/admin/dashboard"],
-                    ].map(([label, r, color, path]) => (
-                    <button key={r} type="button"
-                        onClick={() => {
-                        localStorage.setItem("user", JSON.stringify({
-                            nom: "Dupont", prenom: "Marie", role: r
-                        }));
-                        navigate(path);
-                        }}
-                        style={{
-                        padding: "9px 6px", background: color, color: "#fff",
-                        border: "none", borderRadius: 10,
-                        fontFamily: "Nunito,sans-serif", fontWeight: 700,
-                        fontSize: 12, cursor: "pointer",
-                        }}>
-                        {label}
-                    </button>
-                    ))}
-                </div>
-                </div>
-
             </form>
           </div>
         </div>

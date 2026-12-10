@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Shell from "../../components/layout/Shell";
 import {
@@ -6,18 +6,8 @@ import {
   Filter, AlertTriangle, ChevronLeft, ChevronRight
 } from "lucide-react";
 import { T } from "../../constants/theme";
-import api from "../../services/api";
-import toast from "react-hot-toast";
+import { useResource } from "../../hooks/useResource";
 import Swal from "sweetalert2";
-
-const DEMO = [
-  { id:1, nom:"Martin",   prenom:"Lucas", groupe:{ nom:"Les Poussins" }, date_naissance:"2021-03-15", sexe:"M", allergie:"Arachides", statut:"actif"   },
-  { id:2, nom:"Dupont",   prenom:"Emma",  groupe:{ nom:"Les Lutins"   }, date_naissance:"2022-06-10", sexe:"F", allergie:null,         statut:"actif"   },
-  { id:3, nom:"Bernard",  prenom:"Noah",  groupe:{ nom:"Les Étoiles"  }, date_naissance:"2020-11-22", sexe:"M", allergie:"Lactose",    statut:"actif"   },
-  { id:4, nom:"Rousseau", prenom:"Léa",   groupe:{ nom:"Les Poussins" }, date_naissance:"2021-07-05", sexe:"F", allergie:null,         statut:"actif"   },
-  { id:5, nom:"Petit",    prenom:"Tom",   groupe:{ nom:"Les Lutins"   }, date_naissance:"2022-01-18", sexe:"M", allergie:"Gluten",     statut:"inactif" },
-  { id:6, nom:"Leroy",    prenom:"Chloé", groupe:{ nom:"Les Étoiles"  }, date_naissance:"2020-09-03", sexe:"F", allergie:null,         statut:"actif"   },
-];
 
 const calcAge = (dob) => {
   if (!dob) return "—";
@@ -27,22 +17,18 @@ const calcAge = (dob) => {
 
 export default function AdminEnfants() {
   const navigate  = useNavigate();
-  const [enfants,  setEnfants]   = useState([]);
+  const { items: enfants, loading, error, reload, remove } =
+    useResource("/enfants", { query: "?per_page=200" });
   const [search,   setSearch]    = useState("");
   const [groupe,   setGroupe]    = useState("tous");
   const [statut,   setStatut]    = useState("tous");
-  const [loading,  setLoading]   = useState(true);
   const [page,     setPage]      = useState(1);
   const PER_PAGE = 8;
 
-  useEffect(() => {
-    api.get("/enfants")
-      .then(r => setEnfants(r.data?.data?.length ? r.data.data : DEMO))
-      .catch(() => setEnfants(DEMO))
-      .finally(() => setLoading(false));
-  }, []);
-
-  const groupes = ["tous", ...new Set(DEMO.map(e => e.groupe?.nom))];
+  const groupes = useMemo(
+    () => ["tous", ...new Set(enfants.map(e => e.groupe?.nom).filter(Boolean))].sort((a, b) => (a === "tous" ? -1 : a.localeCompare(b))),
+    [enfants],
+  );
 
   const filtered = enfants.filter(e => {
     const q = search.toLowerCase();
@@ -55,8 +41,8 @@ export default function AdminEnfants() {
   const total     = Math.ceil(filtered.length / PER_PAGE);
   const paginated = filtered.slice((page-1)*PER_PAGE, page*PER_PAGE);
 
-  const handleDelete = (e) => {
-    Swal.fire({
+  const handleDelete = async (e) => {
+    const { isConfirmed } = await Swal.fire({
       title: "Supprimer cet enfant ?",
       text: `Supprimer ${e.prenom} ${e.nom} ? Toutes les données associées seront supprimées.`,
       icon: "warning",
@@ -65,13 +51,8 @@ export default function AdminEnfants() {
       cancelButtonColor: T.text2,
       confirmButtonText: "Oui, supprimer",
       cancelButtonText: "Annuler",
-    }).then(r => {
-      if (r.isConfirmed) {
-        api.delete(`/enfants/${e.id}`).catch(() => {});
-        setEnfants(prev => prev.filter(x => x.id !== e.id));
-        toast.success("Enfant supprimé");
-      }
     });
+    if (isConfirmed) remove(e.id, "Enfant supprimé");
   };
 
   return (
@@ -115,7 +96,7 @@ export default function AdminEnfants() {
         </div>
 
         <div style={{ display:"flex", gap:6 }}>
-          {["tous","actif","inactif"].map(s => (
+          {["tous","actif","inactif","archive"].map(s => (
             <button key={s} onClick={() => { setStatut(s); setPage(1); }} style={{
               padding:"8px 12px", borderRadius:9,
               background: statut===s ? T.purple : T.surface,
@@ -152,6 +133,10 @@ export default function AdminEnfants() {
             <tbody>
               {loading ? (
                 <tr><td colSpan={6} style={{ textAlign:"center", padding:32, color:T.text2 }}>Chargement…</td></tr>
+              ) : error ? (
+                <tr><td colSpan={6} style={{ textAlign:"center", padding:32, color:T.danger }}>
+                  {error} <button type="button" onClick={reload} style={{ marginLeft:8, background:"none", border:"none", color:T.purple, fontWeight:700, cursor:"pointer" }}>Réessayer</button>
+                </td></tr>
               ) : paginated.length === 0 ? (
                 <tr><td colSpan={6} style={{ textAlign:"center", padding:32, color:T.text2 }}>Aucun enfant trouvé</td></tr>
               ) : paginated.map(e => {

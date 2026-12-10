@@ -1,41 +1,29 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Shell from "../../components/layout/Shell";
 import { Search, UserPlus, Edit2, X, Check, Shield, BookOpen, Heart } from "lucide-react";
 import { T } from "../../constants/theme";
-import api from "../../services/api";
+import api, { apiErrorMessage, listFrom } from "../../services/api";
+import { useApi } from "../../hooks/useApi";
+import { AsyncContent } from "../../components/ui/States";
 import toast from "react-hot-toast";
-import Swal from "sweetalert2";
-
-const DEMO = [
-  { id:1, nom:"Dupont",  prenom:"Marie",  email:"marie@creche.fr",   role:"edu",    actif:true  },
-  { id:2, nom:"Martin",  prenom:"Sophie", email:"sophie@gmail.com",   role:"parent", actif:true  },
-  { id:3, nom:"Bernard", prenom:"Jean",   email:"jean@creche.fr",     role:"admin",  actif:true  },
-  { id:4, nom:"Petit",   prenom:"Claire", email:"claire@creche.fr",   role:"edu",    actif:false },
-  { id:5, nom:"Leroy",   prenom:"Paul",   email:"paul@gmail.com",     role:"parent", actif:true  },
-];
 
 const ROLE_CONFIG = {
-  edu:    { label:"Éducateur", Icon:BookOpen, color:T.teal,   bg:T.tealLight   },
-  parent: { label:"Parent",    Icon:Heart,    color:T.coral,  bg:T.coralLight  },
-  admin:  { label:"Admin",     Icon:Shield,   color:T.purple, bg:T.purpleLight },
+  educateur:      { label:"Éducateur", Icon:BookOpen, color:T.teal,   bg:T.tealLight   },
+  parent:         { label:"Parent",    Icon:Heart,    color:T.coral,  bg:T.coralLight  },
+  administrateur: { label:"Admin",     Icon:Shield,   color:T.purple, bg:T.purpleLight },
 };
 
-const EMPTY_FORM = { nom:"", prenom:"", email:"", role:"edu", password:"", actif:true };
+const EMPTY_FORM = { nom:"", prenom:"", email:"", role:"educateur", password:"", actif:true };
 
 export default function Utilisateurs() {
-  const [users,    setUsers]    = useState([]);
+  const { data: users, setData: setUsers, loading, error, reload } =
+    useApi("/utilisateurs?per_page=200", { select: listFrom, initial: [] });
   const [search,   setSearch]   = useState("");
   const [roleFilter, setRoleFilter] = useState("tous");
   const [showForm, setShowForm] = useState(false);
   const [editing,  setEditing]  = useState(null);
   const [form,     setForm]     = useState(EMPTY_FORM);
   const [saving,   setSaving]   = useState(false);
-
-  useEffect(() => {
-    api.get("/utilisateurs")
-      .then(r => setUsers(r.data?.data?.length ? r.data.data : DEMO))
-      .catch(() => setUsers(DEMO));
-  }, []);
 
   const filtered = users.filter(u => {
     const q = search.toLowerCase();
@@ -50,27 +38,34 @@ export default function Utilisateurs() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
+    const payload = { ...form };
+    if (editing && !payload.password) delete payload.password;
     try {
       if (editing) {
-        await api.put(`/utilisateurs/${editing.id}`, form).catch(() => {});
-        setUsers(prev => prev.map(u => u.id === editing.id ? { ...u, ...form } : u));
-        toast.success("Utilisateur modifié !");
+        const { data } = await api.put(`/utilisateurs/${editing.id}`, payload);
+        setUsers(prev => prev.map(u => u.id === editing.id ? data.data : u));
+        toast.success("Utilisateur modifié");
       } else {
-        const res = await api.post("/utilisateurs", form).catch(() => ({ data:{ data:{ id:Date.now(), ...form } } }));
-        setUsers(prev => [...prev, res.data?.data || { id:Date.now(), ...form }]);
-        toast.success("Compte créé !");
+        const { data } = await api.post("/utilisateurs", payload);
+        setUsers(prev => [...prev, data.data]);
+        toast.success("Compte créé");
       }
       setShowForm(false);
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Enregistrement impossible."));
     } finally {
       setSaving(false);
     }
   };
 
-  const toggleActif = (u) => {
-    const newVal = !u.actif;
-    api.put(`/utilisateurs/${u.id}`, { actif:newVal }).catch(() => {});
-    setUsers(prev => prev.map(x => x.id === u.id ? { ...x, actif:newVal } : x));
-    toast.success(newVal ? "Compte activé" : "Compte désactivé");
+  const toggleActif = async (u) => {
+    try {
+      const { data } = await api.put(`/utilisateurs/${u.id}`, { actif: !u.actif });
+      setUsers(prev => prev.map(x => x.id === u.id ? data.data : x));
+      toast.success(data.data.actif ? "Compte activé" : "Compte désactivé");
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Modification impossible."));
+    }
   };
 
   return (
@@ -84,7 +79,7 @@ export default function Utilisateurs() {
             style={{ width:"100%", padding:"9px 12px 9px 33px", borderRadius:10, border:`1.5px solid ${T.border}`, fontSize:13, fontFamily:"Nunito Sans,sans-serif", outline:"none", boxSizing:"border-box" }}/>
         </div>
         <div style={{ display:"flex", gap:6 }}>
-          {["tous","edu","parent","admin"].map(r => (
+          {["tous", ...Object.keys(ROLE_CONFIG)].map(r => (
             <button key={r} onClick={() => setRoleFilter(r)} style={{
               padding:"8px 14px", borderRadius:10, border:`1px solid ${T.border}`,
               background: roleFilter===r ? T.purple : T.surface,
@@ -106,6 +101,7 @@ export default function Utilisateurs() {
       </div>
 
       {/* Tableau */}
+      <AsyncContent loading={loading} error={error} onRetry={reload}>
       <div style={{ background:T.surface, borderRadius:14, border:`1px solid ${T.border}`, overflow:"hidden" }}>
         <table style={{ width:"100%", borderCollapse:"collapse" }}>
           <thead>
@@ -117,7 +113,7 @@ export default function Utilisateurs() {
           </thead>
           <tbody>
             {filtered.map(u => {
-              const R = ROLE_CONFIG[u.role] || ROLE_CONFIG.edu;
+              const R = ROLE_CONFIG[u.role] ?? ROLE_CONFIG.parent;
               const ini = `${(u.prenom||"?")[0]}${(u.nom||"?")[0]}`;
               return (
                 <tr key={u.id} style={{ borderBottom:`1px solid ${T.border}` }}>
@@ -162,6 +158,7 @@ export default function Utilisateurs() {
           {filtered.length} utilisateur{filtered.length > 1 ? "s" : ""} · {users.filter(u => u.actif).length} actifs
         </div>
       </div>
+      </AsyncContent>
 
       {/* Modal */}
       {showForm && (

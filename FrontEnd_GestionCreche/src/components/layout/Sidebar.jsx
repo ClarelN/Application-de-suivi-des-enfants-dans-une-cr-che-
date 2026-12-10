@@ -4,8 +4,10 @@ import {
   Home, Baby, CheckSquare, BookOpen, AlertTriangle,
   MessageSquare, Heart, Calendar, CreditCard, Settings,
   LogOut, ChevronRight, ChevronLeft, Layers, Users,
-  Megaphone, BarChart2, X,
+  Megaphone, BarChart2, X, Receipt,
 } from "lucide-react";
+import { logout } from "../../services/auth";
+import { getUser } from "../../services/session";
 import { T, ROLES } from "../../constants/theme";
 
 const NAV = {
@@ -33,10 +35,13 @@ const NAV = {
     { path: "/admin/groupes",      label: "Groupes",          Icon: Layers },
     { path: "/admin/utilisateurs", label: "Utilisateurs",     Icon: Users },
     { path: "/admin/facturation",  label: "Facturation",      Icon: CreditCard },
+    { path: "/admin/tarifs",       label: "Tarifs",           Icon: Receipt },
+    { path: "/admin/incidents",    label: "Incidents",        Icon: AlertTriangle },
     { path: "/admin/annonces",     label: "Annonces",         Icon: Megaphone },
     { path: "/admin/evenements",   label: "Événements",       Icon: Calendar },
+    { path: "/admin/messagerie",   label: "Messagerie",       Icon: MessageSquare },
     { path: "/admin/rapports",     label: "Rapports",         Icon: BarChart2 },
-    { path: "/admin/parametres",   label: "Paramètres",       Icon: Settings },
+    { path: "/admin/profil",       label: "Mon profil",       Icon: Settings },
   ],
 };
 
@@ -45,7 +50,7 @@ export default function Sidebar({ role = "edu", open, onClose }) {
   const location  = useLocation();
   const R         = ROLES[role];
   const nav       = NAV[role] || NAV.edu;
-  const user      = JSON.parse(localStorage.getItem("user") || "{}");
+  const user      = getUser() ?? {};
   const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
   const [collapsed, setCollapsed] = useState(false);
 
@@ -69,10 +74,9 @@ export default function Sidebar({ role = "edu", open, onClose }) {
     if (isMobile && onClose) onClose();
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    navigate("/");
+  const handleLogout = async () => {
+    await logout().catch(() => {});
+    navigate("/", { replace: true });
   };
 
   // ───────────────────────────────────────────

@@ -3,7 +3,9 @@ import { useNavigate } from "react-router-dom";
 import Shell from "../../components/layout/Shell";
 import { Check, ArrowLeft, Calendar } from "lucide-react";
 import { T } from "../../constants/theme";
-import api from "../../services/api";
+import api, { apiErrorMessage } from "../../services/api";
+import { useApi } from "../../hooks/useApi";
+import { todayISO } from "../../utils/format";
 import toast from "react-hot-toast";
 
 const MOTIFS = ["Maladie","Rendez-vous médical","Vacances en famille","Raison personnelle","Autre"];
@@ -15,6 +17,7 @@ export default function SignalerAbsence() {
   const [motif,     setMotif]     = useState("");
   const [note,      setNote]      = useState("");
   const [saving,    setSaving]    = useState(false);
+  const { data: enfant } = useApi("/parent/enfant");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -25,13 +28,13 @@ export default function SignalerAbsence() {
       await api.post("/parent/absences", {
         date_debut: dateDebut,
         date_fin:   dateFin || dateDebut,
-        motif, note,
+        motif,
+        note: note || null,
       });
-      toast.success("Absence signalée avec succès !");
+      toast.success("Absence signalée, l'équipe est prévenue");
       navigate("/parent/dashboard");
-    } catch {
-      toast.success("Absence signalée !");
-      navigate("/parent/dashboard");
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Impossible de signaler l'absence."));
     } finally {
       setSaving(false);
     }
@@ -48,7 +51,7 @@ export default function SignalerAbsence() {
 
           <div style={{ background:`linear-gradient(135deg, ${T.coral}, ${T.coralDark})`, padding:"18px 24px" }}>
             <div style={{ fontSize:16, fontWeight:800, fontFamily:"Nunito,sans-serif", color:"#fff" }}>
-              Signaler l'absence de Lucas
+              {enfant?.prenom ? `Signaler l'absence de ${enfant.prenom}` : "Signaler une absence"}
             </div>
             <div style={{ fontSize:12, color:"rgba(255,255,255,0.75)", marginTop:2 }}>
               L'éducateur sera informé automatiquement
@@ -62,14 +65,14 @@ export default function SignalerAbsence() {
                 <label style={{ fontSize:11, fontWeight:700, color:T.text2, display:"block", marginBottom:5, textTransform:"uppercase", letterSpacing:"0.07em" }}>
                   Date de début *
                 </label>
-                <input type="date" value={dateDebut} onChange={e => setDateDebut(e.target.value)} required
+                <input type="date" min={todayISO()} value={dateDebut} onChange={e => setDateDebut(e.target.value)} required
                   style={{ width:"100%", padding:"10px 12px", borderRadius:10, border:`1.5px solid ${T.border}`, fontSize:14, fontFamily:"Nunito,sans-serif", boxSizing:"border-box" }}/>
               </div>
               <div>
                 <label style={{ fontSize:11, fontWeight:700, color:T.text2, display:"block", marginBottom:5, textTransform:"uppercase", letterSpacing:"0.07em" }}>
                   Date de fin
                 </label>
-                <input type="date" value={dateFin} onChange={e => setDateFin(e.target.value)}
+                <input type="date" min={dateDebut || todayISO()} value={dateFin} onChange={e => setDateFin(e.target.value)}
                   style={{ width:"100%", padding:"10px 12px", borderRadius:10, border:`1.5px solid ${T.border}`, fontSize:14, fontFamily:"Nunito,sans-serif", boxSizing:"border-box" }}/>
               </div>
             </div>

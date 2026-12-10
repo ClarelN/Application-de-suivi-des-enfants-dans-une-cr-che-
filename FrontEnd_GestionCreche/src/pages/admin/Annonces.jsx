@@ -1,16 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Shell from "../../components/layout/Shell";
 import { Plus, Edit2, Trash2, X, Check, Megaphone } from "lucide-react";
 import { T } from "../../constants/theme";
-import api from "../../services/api";
-import toast from "react-hot-toast";
+import { useResource } from "../../hooks/useResource";
+import { AsyncContent } from "../../components/ui/States";
 import Swal from "sweetalert2";
-
-const DEMO = [
-  { id:1, titre:"Fermeture le 1er mai", corps:"La crèche sera fermée le mercredi 1er mai 2025.", cible:"tous",        expire_le:"2025-04-30" },
-  { id:2, titre:"Sortie au parc",        corps:"Sortie éducative prévue vendredi matin pour les groupes Les Lutins et Les Étoiles.", cible:"parents",     expire_le:"2025-04-25" },
-  { id:3, titre:"Réunion équipe",        corps:"Réunion mensuelle obligatoire jeudi à 17h30 en salle de réunion.", cible:"educateurs",  expire_le:"2025-04-24" },
-];
 
 const CIBLE_CONFIG = {
   tous:       { label:"Tous",        color:T.teal,   bg:T.tealLight   },
@@ -21,45 +15,28 @@ const CIBLE_CONFIG = {
 const EMPTY = { titre:"", corps:"", cible:"tous", expire_le:"" };
 
 export default function Annonces() {
-  const [annonces,  setAnnonces]  = useState([]);
+  const { items: annonces, loading, error, reload, save, remove } = useResource("/annonces");
   const [filtre,    setFiltre]    = useState("tous");
   const [showForm,  setShowForm]  = useState(false);
   const [editing,   setEditing]   = useState(null);
   const [form,      setForm]      = useState(EMPTY);
   const [saving,    setSaving]    = useState(false);
 
-  useEffect(() => {
-    api.get("/annonces")
-      .then(r => setAnnonces(r.data?.data?.length ? r.data.data : DEMO))
-      .catch(() => setAnnonces(DEMO));
-  }, []);
-
   const filtered = filtre === "tous" ? annonces : annonces.filter(a => a.cible === filtre);
 
   const openCreate = () => { setEditing(null); setForm(EMPTY); setShowForm(true); };
-  const openEdit   = (a) => { setEditing(a); setForm({ titre:a.titre, corps:a.corps, cible:a.cible, expire_le:a.expire_le?.split("T")[0]||"" }); setShowForm(true); };
+  const openEdit   = (a) => { setEditing(a); setForm({ titre:a.titre, corps:a.corps, cible:a.cible, expire_le:a.expire_le ?? "" }); setShowForm(true); };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
-    try {
-      if (editing) {
-        await api.put(`/annonces/${editing.id}`, form).catch(() => {});
-        setAnnonces(prev => prev.map(a => a.id === editing.id ? { ...a, ...form } : a));
-        toast.success("Annonce modifiée !");
-      } else {
-        const res = await api.post("/annonces", form).catch(() => ({ data:{ data:{ id:Date.now(), ...form } } }));
-        setAnnonces(prev => [...prev, res.data?.data || { id:Date.now(), ...form }]);
-        toast.success("Annonce publiée !");
-      }
-      setShowForm(false);
-    } finally {
-      setSaving(false);
-    }
+    const saved = await save(editing?.id, { ...form, expire_le: form.expire_le || null }, editing ? "Annonce modifiée" : "Annonce publiée");
+    setSaving(false);
+    if (saved) setShowForm(false);
   };
 
-  const handleDelete = (a) => {
-    Swal.fire({
+  const handleDelete = async (a) => {
+    const { isConfirmed } = await Swal.fire({
       title:"Supprimer cette annonce ?",
       text:`"${a.titre}" sera supprimée définitivement.`,
       icon:"warning",
@@ -68,13 +45,8 @@ export default function Annonces() {
       cancelButtonColor:T.text2,
       confirmButtonText:"Oui, supprimer",
       cancelButtonText:"Annuler",
-    }).then(r => {
-      if (r.isConfirmed) {
-        api.delete(`/annonces/${a.id}`).catch(() => {});
-        setAnnonces(prev => prev.filter(x => x.id !== a.id));
-        toast.success("Annonce supprimée");
-      }
     });
+    if (isConfirmed) remove(a.id, "Annonce supprimée");
   };
 
   return (
@@ -106,6 +78,7 @@ export default function Annonces() {
       </div>
 
       {/* Liste */}
+      <AsyncContent loading={loading} error={error} onRetry={reload}>
       <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
         {filtered.length === 0 && (
           <div style={{ background:T.surface, borderRadius:14, border:`1px solid ${T.border}`, padding:40, textAlign:"center", color:T.text2 }}>
@@ -155,6 +128,7 @@ export default function Annonces() {
           );
         })}
       </div>
+      </AsyncContent>
 
       {/* Modal */}
       {showForm && (

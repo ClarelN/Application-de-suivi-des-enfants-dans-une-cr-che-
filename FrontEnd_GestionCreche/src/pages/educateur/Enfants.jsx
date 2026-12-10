@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Shell from "../../components/layout/Shell";
 import {
@@ -6,15 +6,9 @@ import {
   AlertTriangle, Camera, Filter
 } from "lucide-react";
 import { T } from "../../constants/theme";
-import api from "../../services/api";
-
-const DEMO = [
-  { id:1, nom:"Martin",   prenom:"Lucas", groupe:{ nom:"Les Poussins" }, date_naissance:"2021-03-15", sexe:"M", allergie:"Arachides", statut:"actif", statut_presence:"present" },
-  { id:2, nom:"Dupont",   prenom:"Emma",  groupe:{ nom:"Les Poussins" }, date_naissance:"2022-06-10", sexe:"F", allergie:null,         statut:"actif", statut_presence:"absent"  },
-  { id:3, nom:"Bernard",  prenom:"Noah",  groupe:{ nom:"Les Poussins" }, date_naissance:"2020-11-22", sexe:"M", allergie:"Lactose",    statut:"actif", statut_presence:"retard"  },
-  { id:4, nom:"Rousseau", prenom:"Léa",   groupe:{ nom:"Les Poussins" }, date_naissance:"2021-07-05", sexe:"F", allergie:null,         statut:"actif", statut_presence:"present" },
-  { id:5, nom:"Petit",    prenom:"Tom",   groupe:{ nom:"Les Poussins" }, date_naissance:"2022-01-18", sexe:"M", allergie:"Gluten",     statut:"actif", statut_presence:"present" },
-];
+import { listFrom } from "../../services/api";
+import { useApi } from "../../hooks/useApi";
+import { PRESENCE_STATUT, todayISO } from "../../utils/format";
 
 const calcAge = (dob) => {
   if (!dob) return "—";
@@ -24,26 +18,18 @@ const calcAge = (dob) => {
 
 export default function Enfants() {
   const navigate = useNavigate();
-  const [enfants, setEnfants] = useState([]);
+  const { data: enfants, loading, error, reload } = useApi("/enfants?per_page=200", { select: listFrom, initial: [] });
+  const { data: presences } = useApi(`/presences?date=${todayISO()}`, { select: listFrom, initial: [] });
   const [search,  setSearch]  = useState("");
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    api.get("/enfants")
-      .then(r => setEnfants(r.data?.data?.length ? r.data.data : DEMO))
-      .catch(() => setEnfants(DEMO))
-      .finally(() => setLoading(false));
-  }, []);
+  const presenceDuJour = useMemo(
+    () => Object.fromEntries(presences.map((p) => [p.enfant_id, p.statut])),
+    [presences],
+  );
 
   const filtered = enfants.filter(e =>
     `${e.prenom} ${e.nom}`.toLowerCase().includes(search.toLowerCase())
   );
-
-  const presConfig = {
-    present: [T.tealLight,   T.tealDark, "Présent"],
-    absent:  [T.dangerLight, T.danger,   "Absent" ],
-    retard:  [T.amberLight,  T.amber,    "Retard" ],
-  };
 
   return (
     <Shell role="edu" title="Enfants du groupe">
@@ -109,11 +95,15 @@ export default function Enfants() {
 
         {loading ? (
           <div style={{ textAlign:"center", padding:40, color:T.text2 }}>Chargement…</div>
+        ) : error ? (
+          <div role="alert" style={{ textAlign:"center", padding:40, color:T.danger }}>
+            {error} <button type="button" onClick={reload} style={{ marginLeft:8, background:"none", border:"none", color:T.purple, fontWeight:700, cursor:"pointer" }}>Réessayer</button>
+          </div>
         ) : filtered.length === 0 ? (
           <div style={{ textAlign:"center", padding:40, color:T.text2 }}>Aucun enfant trouvé</div>
         ) : filtered.map(e => {
-          const s = e.statut_presence || "present";
-          const [pbg, pcol, plabel] = presConfig[s] || presConfig.present;
+          const presence = PRESENCE_STATUT[presenceDuJour[e.id]] ?? { label: "Non pointé", color: T.text2, bg: T.bg };
+          const { bg: pbg, color: pcol, label: plabel } = presence;
           const ini = `${(e.prenom||"?")[0]}${(e.nom||"?")[0]}`;
 
           return (

@@ -1,4 +1,3 @@
-import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Shell from "../../components/layout/Shell";
 import {
@@ -6,29 +5,10 @@ import {
   UserCheck, ChevronRight, CheckSquare
 } from "lucide-react";
 import { T } from "../../constants/theme";
-import api from "../../services/api";
-
-const DEMO_ENFANT = {
-  id:1, nom:"Martin", prenom:"Lucas",
-  date_naissance:"2021-03-15", sexe:"M",
-  allergie:"Arachides, fruits à coque",
-  obs_medicale:"Asthme léger — inhalateur dans le sac",
-  statut:"actif", statut_presence:"present",
-  groupe:{ nom:"Les Poussins" },
-  personnes_autorisees:[
-    { id:1, nom:"Martin",  prenom:"Sophie", lien_parente:"Mère",       telephone:"06 12 34 56 78" },
-    { id:2, nom:"Martin",  prenom:"Jean",   lien_parente:"Père",       telephone:"06 98 76 54 32" },
-    { id:3, nom:"Dupont",  prenom:"Claire", lien_parente:"Grand-mère", telephone:"06 55 44 33 22" },
-  ],
-};
-
-const DEMO_SUIVIS = [
-  { id:1, date:"2025-04-22", repas:"Très bien mangé", sieste_debut:"13:30", sieste_fin:"15:00", humeur:4, note:"Journée agréable" },
-  { id:2, date:"2025-04-21", repas:"Bien mangé",      sieste_debut:"14:00", sieste_fin:"15:30", humeur:3, note:"Un peu fatigué"   },
-  { id:3, date:"2025-04-20", repas:"Peu mangé",       sieste_debut:"13:00", sieste_fin:"14:30", humeur:2, note:"Pas dans son assiette" },
-];
-
-const HUMEUR_ICONS = ["","😢","😐","🙂","😄","🤩"];
+import { listFrom } from "../../services/api";
+import { useApi } from "../../hooks/useApi";
+import { ErrorState, Loading } from "../../components/ui/States";
+import { HUMEUR, PRESENCE_STATUT, REPAS, formatSieste } from "../../utils/format";
 
 const calcAge = (dob) => {
   if (!dob) return "";
@@ -38,30 +18,26 @@ const calcAge = (dob) => {
 
 export default function MonEnfant() {
   const navigate = useNavigate();
-  const [enfant, setEnfant] = useState(null);
-  const [suivis, setSuivis] = useState([]);
+  const { data: enfant, loading, error, reload } = useApi("/parent/enfant");
+  const { data: suivis } = useApi("/parent/suivis?per_page=3", { select: listFrom, initial: [] });
 
-  useEffect(() => {
-    api.get("/parent/enfant")
-      .then(r => setEnfant(r.data?.data || DEMO_ENFANT))
-      .catch(() => setEnfant(DEMO_ENFANT));
-    api.get("/parent/suivis")
-      .then(r => setSuivis(r.data?.data?.slice(0,3) || DEMO_SUIVIS))
-      .catch(() => setSuivis(DEMO_SUIVIS));
-  }, []);
+  if (!enfant) {
+    return (
+      <Shell role="parent" title="Mon enfant">
+        {loading ? <Loading /> : error ? <ErrorState message={error} onRetry={reload} /> : (
+          <p style={{ color:T.text2 }}>Aucun enfant n'est encore rattaché à votre compte. Contactez la crèche.</p>
+        )}
+      </Shell>
+    );
+  }
 
-  const e = enfant || DEMO_ENFANT;
+  const e = enfant;
   const ini = `${(e.prenom||"?")[0]}${(e.nom||"?")[0]}`;
+  const presence = PRESENCE_STATUT[e.statut_presence];
+  const { bg: pbg, color: pcol, label: plabel } = presence ?? { bg: T.bg, color: T.text2, label: "Pas encore pointé" };
 
-  const presColors = {
-    present: [T.tealLight,   T.tealDark, "Présent"],
-    absent:  [T.dangerLight, T.danger,   "Absent" ],
-    retard:  [T.amberLight,  T.amber,    "Retard" ],
-  };
-  const [pbg, pcol, plabel] = presColors[e.statut_presence] || presColors.present;
-
-  const displaySuivis  = suivis.length  ? suivis  : DEMO_SUIVIS;
-  const personnes      = e.personnes_autorisees || DEMO_ENFANT.personnes_autorisees;
+  const displaySuivis  = suivis.slice(0, 3);
+  const personnes      = e.personnes_autorisees ?? [];
   const pBgs  = [T.coralLight,  T.tealLight,  T.purpleLight];
   const pCols = [T.coralDark,   T.tealDark,   T.purpleDark ];
 
@@ -168,14 +144,14 @@ export default function MonEnfant() {
             {displaySuivis.map((s, i) => (
               <div key={s.id || i} style={{ display:"flex", alignItems:"center", gap:14, padding:"12px 16px", borderBottom:`1px solid ${T.border}` }}>
                 <div style={{ width:38, height:38, borderRadius:10, background:T.coralLight, display:"flex", alignItems:"center", justifyContent:"center", fontSize:20, flexShrink:0 }}>
-                  {HUMEUR_ICONS[s.humeur] || "🙂"}
+                  {HUMEUR[s.humeur]?.icon ?? "📝"}
                 </div>
                 <div style={{ flex:1 }}>
                   <div style={{ fontSize:13, fontWeight:700, fontFamily:"Nunito,sans-serif" }}>
                     {new Date(s.date).toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long" })}
                   </div>
                   <div style={{ fontSize:12, color:T.text2 }}>
-                    🍽️ {s.repas} · 😴 {s.sieste_debut}–{s.sieste_fin}
+                    🍽️ {REPAS[s.repas] ?? "Repas non renseigné"} · 😴 {formatSieste(s.sieste_debut, s.sieste_fin)}
                   </div>
                 </div>
                 {s.note && (

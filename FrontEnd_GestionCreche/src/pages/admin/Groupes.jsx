@@ -1,31 +1,19 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Shell from "../../components/layout/Shell";
 import { Plus, Edit2, Eye, Trash2, Users, X, Check } from "lucide-react";
 import { T } from "../../constants/theme";
-import api from "../../services/api";
-import toast from "react-hot-toast";
+import { useResource } from "../../hooks/useResource";
+import { AsyncContent } from "../../components/ui/States";
 import Swal from "sweetalert2";
-
-const DEMO = [
-  { id:1, nom:"Les Poussins", age_min_mois:0,  age_max_mois:18, capacite_max:15, nb_enfants:12, couleur:T.teal   },
-  { id:2, nom:"Les Lutins",   age_min_mois:18, age_max_mois:36, capacite_max:12, nb_enfants:9,  couleur:T.coral  },
-  { id:3, nom:"Les Étoiles",  age_min_mois:36, age_max_mois:60, capacite_max:20, nb_enfants:17, couleur:T.purple },
-];
 
 const EMPTY = { nom:"", age_min_mois:"", age_max_mois:"", capacite_max:"", couleur:T.teal };
 
 export default function Groupes() {
-  const [groupes,   setGroupes]  = useState([]);
+  const { items: groupes, loading, error, reload, save, remove } = useResource("/groupes");
   const [showForm,  setShowForm] = useState(false);
   const [editing,   setEditing]  = useState(null);
   const [form,      setForm]     = useState(EMPTY);
   const [saving,    setSaving]   = useState(false);
-
-  useEffect(() => {
-    api.get("/groupes")
-      .then(r => setGroupes(r.data?.data?.length ? r.data.data : DEMO))
-      .catch(() => setGroupes(DEMO));
-  }, []);
 
   const openCreate = () => { setEditing(null); setForm(EMPTY); setShowForm(true); };
   const openEdit   = (g) => { setEditing(g); setForm({ nom:g.nom, age_min_mois:g.age_min_mois, age_max_mois:g.age_max_mois, capacite_max:g.capacite_max, couleur:g.couleur||T.teal }); setShowForm(true); };
@@ -33,39 +21,23 @@ export default function Groupes() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
-    try {
-      if (editing) {
-        await api.put(`/groupes/${editing.id}`, form).catch(() => {});
-        setGroupes(prev => prev.map(g => g.id === editing.id ? { ...g, ...form } : g));
-        toast.success("Groupe modifié !");
-      } else {
-        const res = await api.post("/groupes", form).catch(() => ({ data:{ data:{ id:Date.now(), ...form, nb_enfants:0 } } }));
-        setGroupes(prev => [...prev, res.data?.data || { id:Date.now(), ...form, nb_enfants:0 }]);
-        toast.success("Groupe créé !");
-      }
-      setShowForm(false);
-    } finally {
-      setSaving(false);
-    }
+    const saved = await save(editing?.id, form, editing ? "Groupe modifié" : "Groupe créé");
+    setSaving(false);
+    if (saved) setShowForm(false);
   };
 
-  const handleDelete = (g) => {
-    Swal.fire({
+  const handleDelete = async (g) => {
+    const { isConfirmed } = await Swal.fire({
       title:"Supprimer ce groupe ?",
-      text:`Supprimer "${g.nom}" ? Les enfants ne seront pas supprimés.`,
+      text:`Supprimer "${g.nom}" ? Les enfants resteront inscrits, sans groupe.`,
       icon:"warning",
       showCancelButton:true,
       confirmButtonColor:T.danger,
       cancelButtonColor:T.text2,
       confirmButtonText:"Oui, supprimer",
       cancelButtonText:"Annuler",
-    }).then(r => {
-      if (r.isConfirmed) {
-        api.delete(`/groupes/${g.id}`).catch(() => {});
-        setGroupes(prev => prev.filter(x => x.id !== g.id));
-        toast.success("Groupe supprimé");
-      }
     });
+    if (isConfirmed) remove(g.id, "Groupe supprimé");
   };
 
   const COULEURS = [T.teal, T.coral, T.purple, T.amber, T.danger, "#3B48CC"];
@@ -84,6 +56,7 @@ export default function Groupes() {
         </button>
       </div>
 
+      <AsyncContent loading={loading} error={error} onRetry={reload}>
       <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(260px, 1fr))", gap:16 }}>
         {groupes.map(g => {
           const c = g.couleur || T.teal;
@@ -130,6 +103,7 @@ export default function Groupes() {
           );
         })}
       </div>
+      </AsyncContent>
 
       {/* Modal formulaire */}
       {showForm && (

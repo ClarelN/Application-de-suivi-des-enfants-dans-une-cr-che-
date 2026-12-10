@@ -1,34 +1,19 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Shell from "../../components/layout/Shell";
 import { ChevronLeft, ChevronRight, BookOpen } from "lucide-react";
 import { T } from "../../constants/theme";
-import api from "../../services/api";
+import { listFrom } from "../../services/api";
+import { useApi } from "../../hooks/useApi";
+import { AsyncContent } from "../../components/ui/States";
+import { HUMEUR, REPAS, formatSieste, fullName } from "../../utils/format";
 
-const DEMO = [
-  { id:1, date:"2025-04-22", repas:"Très bien mangé", sieste_debut:"13:30", sieste_fin:"15:00", humeur:4, note:"Journée agréable, Lucas a bien participé aux activités." },
-  { id:2, date:"2025-04-21", repas:"Bien mangé",      sieste_debut:"14:00", sieste_fin:"15:30", humeur:3, note:"Un peu fatigué en fin de journée."                        },
-  { id:3, date:"2025-04-20", repas:"Peu mangé",       sieste_debut:"13:00", sieste_fin:"14:30", humeur:2, note:"Pas dans son assiette, peut-être une poussée de dents ?"  },
-  { id:4, date:"2025-04-19", repas:"Très bien mangé", sieste_debut:"13:30", sieste_fin:"15:00", humeur:5, note:"Excellente journée, très actif et souriant !"              },
-  { id:5, date:"2025-04-18", repas:"Bien mangé",      sieste_debut:"14:00", sieste_fin:"15:00", humeur:4, note:"RAS."                                                     },
-  { id:6, date:"2025-04-17", repas:"Bien mangé",      sieste_debut:"13:30", sieste_fin:"14:45", humeur:3, note:"Journée calme."                                           },
-  { id:7, date:"2025-04-16", repas:"Peu mangé",       sieste_debut:"14:00", sieste_fin:"15:30", humeur:2, note:"Semble fatigué."                                          },
-];
-
-const HUMEUR_ICONS  = ["","😢","😐","🙂","😄","🤩"];
-const HUMEUR_LABELS = ["","Triste","Neutre","Bien","Super","Excellent"];
-const HUMEUR_COLORS = ["",T.danger, T.text2, T.teal, T.teal, T.teal];
-const MOIS = ["","Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+const HUMEUR_COLORS = { 1: T.danger, 2: T.text2, 3: T.teal, 4: T.teal, 5: T.teal };
 
 export default function Journal() {
-  const [suivis, setSuivis] = useState([]);
+  const { data: suivis, loading, error, reload } = useApi("/parent/suivis", { select: listFrom, initial: [] });
+  const { data: enfant } = useApi("/parent/enfant");
   const [page,   setPage]   = useState(1);
   const PER_PAGE = 5;
-
-  useEffect(() => {
-    api.get("/parent/suivis")
-      .then(r => setSuivis(r.data?.data?.length ? r.data.data : DEMO))
-      .catch(() => setSuivis(DEMO));
-  }, []);
 
   const total     = Math.ceil(suivis.length / PER_PAGE);
   const paginated = suivis.slice((page-1)*PER_PAGE, page*PER_PAGE);
@@ -42,12 +27,13 @@ export default function Journal() {
           <BookOpen size={24} color="#fff"/>
         </div>
         <div>
-          <div style={{ fontSize:16, fontWeight:800, fontFamily:"Nunito,sans-serif" }}>Journal de Lucas Martin</div>
-          <div style={{ fontSize:12, opacity:.8 }}>{suivis.length} entrées · Les Poussins</div>
+          <div style={{ fontSize:16, fontWeight:800, fontFamily:"Nunito,sans-serif" }}>{enfant ? `Journal de ${fullName(enfant)}` : "Journal de suivi"}</div>
+          <div style={{ fontSize:12, opacity:.8 }}>{suivis.length} entrée{suivis.length > 1 ? "s" : ""}{enfant?.groupe?.nom ? ` · ${enfant.groupe.nom}` : ""}</div>
         </div>
       </div>
 
       {/* Liste suivis */}
+      <AsyncContent loading={loading} error={error} onRetry={reload}>
       <div style={{ display:"flex", flexDirection:"column", gap:14 }}>
         {paginated.length === 0 && (
           <div style={{ background:T.surface, borderRadius:14, border:`1px solid ${T.border}`, padding:40, textAlign:"center", color:T.text2 }}>
@@ -57,9 +43,9 @@ export default function Journal() {
 
         {paginated.map((s, i) => {
           const date    = new Date(s.date);
-          const humeur  = s.humeur || 3;
-          const hColor  = HUMEUR_COLORS[humeur] || T.teal;
-          const hBg     = humeur <= 2 ? T.dangerLight : humeur === 3 ? T.bg : T.tealLight;
+          const humeur  = HUMEUR[s.humeur];
+          const hColor  = HUMEUR_COLORS[s.humeur] ?? T.text2;
+          const hBg     = s.humeur <= 2 ? T.dangerLight : s.humeur === 3 ? T.bg : T.tealLight;
 
           return (
             <div key={s.id || i} style={{ background:T.surface, borderRadius:14, border:`1px solid ${T.border}`, overflow:"hidden" }}>
@@ -71,18 +57,20 @@ export default function Journal() {
                     {date.toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long", year:"numeric" })}
                   </div>
                 </div>
-                <div style={{ display:"flex", alignItems:"center", gap:6, background:hBg, padding:"5px 12px", borderRadius:20 }}>
-                  <span style={{ fontSize:18 }}>{HUMEUR_ICONS[humeur]}</span>
-                  <span style={{ fontSize:12, fontWeight:700, color:hColor }}>{HUMEUR_LABELS[humeur]}</span>
-                </div>
+                {humeur && (
+                  <div style={{ display:"flex", alignItems:"center", gap:6, background:hBg, padding:"5px 12px", borderRadius:20 }}>
+                    <span style={{ fontSize:18 }} aria-hidden="true">{humeur.icon}</span>
+                    <span style={{ fontSize:12, fontWeight:700, color:hColor }}>{humeur.label}</span>
+                  </div>
+                )}
               </div>
 
               <div style={{ padding:"14px 18px" }}>
                 {/* Infos grille */}
                 <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(140px,1fr))", gap:10, marginBottom:s.note ? 14 : 0 }}>
                   {[
-                    ["🍽️", "Repas",  s.repas || "—"],
-                    ["😴", "Sieste", s.sieste_debut && s.sieste_fin ? `${s.sieste_debut} → ${s.sieste_fin}` : "Non renseigné"],
+                    ["🍽️", "Repas",  REPAS[s.repas] ?? "Non renseigné"],
+                    ["😴", "Sieste", formatSieste(s.sieste_debut, s.sieste_fin)],
                   ].map(([icon, label, val]) => (
                     <div key={label} style={{ background:T.bg, borderRadius:10, padding:"10px 12px" }}>
                       <div style={{ fontSize:11, color:T.text2, fontWeight:700, textTransform:"uppercase", letterSpacing:"0.06em", marginBottom:3 }}>
@@ -107,6 +95,7 @@ export default function Journal() {
           );
         })}
       </div>
+      </AsyncContent>
 
       {/* Pagination */}
       {total > 1 && (

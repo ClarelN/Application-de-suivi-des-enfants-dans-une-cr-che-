@@ -1,43 +1,26 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useLocation } from "react-router-dom";
 import Shell from "../../components/layout/Shell";
 import { Check, Utensils, Moon, Smile, FileText, ChevronDown } from "lucide-react";
 import { T } from "../../constants/theme";
-import api from "../../services/api";
+import api, { apiErrorMessage, listFrom } from "../../services/api";
+import { useApi } from "../../hooks/useApi";
+import { HUMEUR, REPAS, todayISO } from "../../utils/format";
 import toast from "react-hot-toast";
 
-const DEMO_ENFANTS = [
-  { id:1, prenom:"Lucas",  nom:"Martin"   },
-  { id:2, prenom:"Emma",   nom:"Dupont"   },
-  { id:3, prenom:"Noah",   nom:"Bernard"  },
-  { id:4, prenom:"Léa",    nom:"Rousseau" },
-  { id:5, prenom:"Tom",    nom:"Petit"    },
-];
-
-const REPAS_OPTIONS = ["Très bien mangé","Bien mangé","Peu mangé","N'a pas mangé"];
-const HUMEURS = [
-  { val:1, label:"Triste",    icon:"😢" },
-  { val:2, label:"Neutre",    icon:"😐" },
-  { val:3, label:"Bien",      icon:"🙂" },
-  { val:4, label:"Super",     icon:"😄" },
-  { val:5, label:"Excellent", icon:"🤩" },
-];
+const HUMEURS = Object.entries(HUMEUR).map(([val, h]) => ({ val: Number(val), ...h }));
 
 export default function Suivi() {
-  const [enfants,  setEnfants]  = useState([]);
-  const [enfantId, setEnfantId] = useState("");
-  const [date,     setDate]     = useState(new Date().toISOString().split("T")[0]);
+  const { state } = useLocation();
+  const { data: enfants } = useApi("/enfants?per_page=200", { select: listFrom, initial: [] });
+  const [enfantId, setEnfantId] = useState(state?.enfantId ? String(state.enfantId) : "");
+  const [date,     setDate]     = useState(todayISO);
   const [repas,    setRepas]    = useState("");
   const [siesteD,  setSiesteD]  = useState("");
   const [siesteF,  setSiesteF]  = useState("");
   const [humeur,   setHumeur]   = useState(0);
   const [note,     setNote]     = useState("");
   const [saving,   setSaving]   = useState(false);
-
-  useEffect(() => {
-    api.get("/enfants")
-      .then(r => setEnfants(r.data?.data?.length ? r.data.data : DEMO_ENFANTS))
-      .catch(() => setEnfants(DEMO_ENFANTS));
-  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -54,12 +37,12 @@ export default function Suivi() {
         sieste_debut: siesteD || null,
         sieste_fin:   siesteF || null,
         humeur,
-        note,
+        note: note || null,
       });
-      toast.success("Suivi enregistré !");
+      toast.success("Suivi enregistré");
       setRepas(""); setSiesteD(""); setSiesteF(""); setHumeur(0); setNote(""); setEnfantId("");
-    } catch {
-      toast.error("Erreur lors de l'enregistrement");
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Enregistrement impossible."));
     } finally {
       setSaving(false);
     }
@@ -71,7 +54,7 @@ export default function Suivi() {
     <Shell role="edu" title="Suivi journalier">
       <style>{`
         .suivi-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-        .suivi-repas { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+        .suivi-repas { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
         .suivi-humeurs { display:flex; justify-content:space-between; gap:8px; }
         @media(max-width:640px){
           .suivi-grid { grid-template-columns:1fr; }
@@ -119,7 +102,7 @@ export default function Suivi() {
                 <label style={{ fontSize:11, fontWeight:700, color:T.text2, display:"block", marginBottom:6, textTransform:"uppercase", letterSpacing:"0.07em" }}>
                   Date
                 </label>
-                <input type="date" value={date} onChange={e => setDate(e.target.value)}
+                <input type="date" value={date} max={todayISO()} onChange={e => setDate(e.target.value)}
                   style={{ width:"100%", padding:"10px 12px", borderRadius:10, border:`1.5px solid ${T.border}`, fontSize:14, fontFamily:"Nunito,sans-serif" }}/>
               </div>
             </div>
@@ -145,18 +128,18 @@ export default function Suivi() {
                 <Utensils size={13}/> Repas *
               </label>
               <div className="suivi-repas">
-                {REPAS_OPTIONS.map(opt => (
-                  <div key={opt} onClick={() => setRepas(opt)}
+                {Object.entries(REPAS).map(([opt, libelle]) => (
+                  <button type="button" key={opt} onClick={() => setRepas(opt)} aria-pressed={repas===opt}
                     style={{
                       padding:"11px 12px", borderRadius:10, cursor:"pointer", textAlign:"center",
                       border:`2px solid ${repas===opt ? T.teal : T.border}`,
                       background: repas===opt ? T.tealLight : T.surface,
                       fontSize:13, fontWeight:700,
                       color: repas===opt ? T.teal : T.text2,
-                      transition:"all .15s",
+                      fontFamily:"inherit", transition:"all .15s",
                     }}>
-                    {opt}
-                  </div>
+                    {libelle}
+                  </button>
                 ))}
               </div>
             </div>

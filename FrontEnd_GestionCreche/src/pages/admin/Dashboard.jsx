@@ -1,236 +1,144 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { AlertTriangle, Baby, CheckSquare, CreditCard, Layers, Users } from "lucide-react";
 import Shell from "../../components/layout/Shell";
-import {
-  Baby, CheckSquare, AlertTriangle, CreditCard,
-  ChevronRight, TrendingUp, Users, Layers
-} from "lucide-react";
+import Panel from "../../components/ui/Panel";
+import { AsyncContent } from "../../components/ui/States";
+import { useApi } from "../../hooks/useApi";
+import { getUser } from "../../services/session";
+import { FACTURE_STATUT, GRAVITE, formatDate, formatMoney, fullName, initials, periodLabel } from "../../utils/format";
 import { T } from "../../constants/theme";
-import api from "../../services/api";
 
-const DEMO_STATS = { enfants:47, presents:38, incidents:3, factures_impayees:12 };
-const DEMO_GROUPES = [
-  { nom:"Les Poussins", presents:12, total:15, color:T.teal   },
-  { nom:"Les Lutins",   presents:9,  total:12, color:T.coral  },
-  { nom:"Les Étoiles",  presents:17, total:20, color:T.purple },
-];
-const DEMO_INCIDENTS = [
-  { id:1, type:"Réaction allergique", gravite:"élevée",  enfant:{ prenom:"Emma",  nom:"D." }, date:"2025-04-21" },
-  { id:2, type:"Chute légère",         gravite:"faible",  enfant:{ prenom:"Noah",  nom:"B." }, date:"2025-04-20" },
-  { id:3, type:"Conflit",              gravite:"moyenne", enfant:{ prenom:"Lucas", nom:"M." }, date:"2025-04-19" },
-];
-const DEMO_FACTURES = [
-  { id:1, enfant:{ prenom:"Lucas", nom:"Martin"  }, montant_du:"245,00 €", statut:"impayé" },
-  { id:2, id:2, enfant:{ prenom:"Emma",  nom:"Dupont"  }, montant_du:"245,00 €", statut:"impayé" },
-  { id:3, enfant:{ prenom:"Noah",  nom:"Bernard" }, montant_du:"245,00 €", statut:"impayé" },
-];
+const row = { display: "flex", gap: 10, padding: "10px 16px", borderBottom: `1px solid ${T.border}`, alignItems: "center" };
 
-const G_MAP = {
-  élevée:  [T.dangerLight, T.danger],
-  moyenne: [T.amberLight,  T.amber ],
-  faible:  [T.tealLight,   T.teal  ],
-};
+function StatCard({ label, value, Icon, color, bg, to }) {
+  return (
+    <Link to={to} className="stat-card" style={{ background: T.surface, borderRadius: 14, padding: 16,
+      border: `1px solid ${T.border}`, textDecoration: "none", color: "inherit" }}>
+      <div style={{ width: 38, height: 38, borderRadius: 10, background: bg, display: "grid", placeItems: "center", marginBottom: 10 }}>
+        <Icon size={18} color={color} aria-hidden="true" />
+      </div>
+      <div style={{ fontSize: 28, fontWeight: 900, color }}>{value ?? "–"}</div>
+      <div style={{ fontSize: 12, color: T.text2, marginTop: 2 }}>{label}</div>
+    </Link>
+  );
+}
 
 export default function DashAdmin() {
-  const navigate = useNavigate();
-  const user = JSON.parse(localStorage.getItem("user") || "{}");
-  const [stats,    setStats]    = useState(DEMO_STATS);
-  const [groupes,  setGroupes]  = useState(DEMO_GROUPES);
-  const [incidents,setIncidents]= useState(DEMO_INCIDENTS);
-  const [factures, setFactures] = useState(DEMO_FACTURES);
+  const user = getUser() ?? {};
+  const stats = useApi("/admin/stats");
+  const incidents = useApi("/incidents?traite=false", { initial: [] });
+  const factures = useApi("/factures?statut=impaye", { initial: [] });
 
-  useEffect(() => {
-    api.get("/admin/stats")
-      .then(r => { if (r.data?.data) setStats(r.data.data); })
-      .catch(() => {});
-    api.get("/groupes")
-      .then(r => { if (r.data?.data?.length) setGroupes(r.data.data); })
-      .catch(() => {});
-    api.get("/incidents?traite=false")
-      .then(r => { if (r.data?.data?.length) setIncidents(r.data.data.slice(0,3)); })
-      .catch(() => {});
-    api.get("/factures?statut=impayé")
-      .then(r => { if (r.data?.data?.length) setFactures(r.data.data.slice(0,3)); })
-      .catch(() => {});
-  }, []);
+  const s = stats.data ?? {};
+  const today = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const totalImpaye = factures.data.reduce((sum, f) => sum + Number(f.montant_du), 0);
 
-  const today = new Date().toLocaleDateString("fr-FR", {
-    weekday:"long", day:"numeric", month:"long", year:"numeric"
-  });
-
-  const STAT_CARDS = [
-    { label:"Enfants inscrits",    value:stats.enfants,            Icon:Baby,          color:T.teal,   bg:T.tealLight,   path:"/admin/enfants"     },
-    { label:"Présents aujourd'hui",value:stats.presents,           Icon:CheckSquare,   color:T.purple, bg:T.purpleLight, path:"/edu/presences"     },
-    { label:"Incidents ouverts",   value:stats.incidents,          Icon:AlertTriangle, color:T.amber,  bg:T.amberLight,  path:"/admin/incidents"   },
-    { label:"Factures impayées",   value:stats.factures_impayees,  Icon:CreditCard,    color:T.danger, bg:T.dangerLight, path:"/admin/facturation" },
+  const cards = [
+    { label: "Enfants inscrits", value: s.enfants, Icon: Baby, color: T.teal, bg: T.tealLight, to: "/admin/enfants" },
+    { label: "Présents aujourd'hui", value: s.presents, Icon: CheckSquare, color: T.purple, bg: T.purpleLight, to: "/admin/presences" },
+    { label: "Incidents ouverts", value: s.incidents, Icon: AlertTriangle, color: T.amber, bg: T.amberLight, to: "/admin/incidents" },
+    { label: "Factures impayées", value: s.factures_impayees, Icon: CreditCard, color: T.danger, bg: T.dangerLight, to: "/admin/facturation" },
   ];
 
   return (
     <Shell role="admin" title="Tableau de bord">
-      <style>{`
-        .admin-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:22px; }
-        .admin-grid  { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
-        .admin-right { display:flex; flex-direction:column; gap:16px; }
-        @media(max-width:900px){ .admin-stats { grid-template-columns:1fr 1fr; } .admin-grid { grid-template-columns:1fr; } }
-        @media(max-width:500px){ .admin-stats { grid-template-columns:1fr 1fr; } }
-      `}</style>
-
-      {/* Bannière */}
-      <div style={{
-        background:`linear-gradient(135deg, ${T.purple}, ${T.purpleDark})`,
-        borderRadius:18, padding:"20px 24px", marginBottom:22, color:"#fff",
-        display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:12,
-      }}>
+      <div style={{ background: `linear-gradient(135deg, ${T.purple}, ${T.purpleDark})`, borderRadius: 18,
+        padding: "20px 24px", marginBottom: 22, color: "#fff", display: "flex", justifyContent: "space-between",
+        alignItems: "center", flexWrap: "wrap", gap: 12 }}>
         <div>
-          <div style={{ fontSize:13, opacity:.75, marginBottom:2 }}>{today}</div>
-          <div style={{ fontSize:20, fontWeight:800, fontFamily:"Nunito,sans-serif" }}>
-            Bonjour {user.prenom} 👋
-          </div>
-          <div style={{ fontSize:13, opacity:.75, marginTop:4 }}>Tableau de bord administrateur</div>
+          <p style={{ fontSize: 13, opacity: 0.8, marginBottom: 2, textTransform: "capitalize" }}>{today}</p>
+          <h1 style={{ fontSize: 20, fontWeight: 800 }}>Bonjour {user.prenom}</h1>
         </div>
-        <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
-          <button onClick={() => navigate("/admin/enfants")} style={{
-            background:"rgba(255,255,255,0.15)", border:"1.5px solid rgba(255,255,255,0.3)",
-            borderRadius:12, padding:"9px 14px", color:"#fff",
-            fontFamily:"Nunito,sans-serif", fontWeight:700, fontSize:12, cursor:"pointer",
-            display:"flex", alignItems:"center", gap:5,
-          }}>
-            <Baby size={13}/> Enfants
-          </button>
-          <button onClick={() => navigate("/admin/utilisateurs")} style={{
-            background:"rgba(255,255,255,0.15)", border:"1.5px solid rgba(255,255,255,0.3)",
-            borderRadius:12, padding:"9px 14px", color:"#fff",
-            fontFamily:"Nunito,sans-serif", fontWeight:700, fontSize:12, cursor:"pointer",
-            display:"flex", alignItems:"center", gap:5,
-          }}>
-            <Users size={13}/> Utilisateurs
-          </button>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {[["/admin/enfants/nouveau", Baby, "Inscrire un enfant"], ["/admin/utilisateurs", Users, "Comptes"]].map(([to, Icon, label]) => (
+            <Link key={to} to={to} style={{ background: "rgba(255,255,255,0.15)", border: "1.5px solid rgba(255,255,255,0.3)",
+              borderRadius: 12, padding: "9px 14px", color: "#fff", fontWeight: 700, fontSize: 12, textDecoration: "none",
+              display: "flex", alignItems: "center", gap: 5 }}>
+              <Icon size={13} aria-hidden="true" /> {label}
+            </Link>
+          ))}
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="admin-stats">
-        {STAT_CARDS.map(({ label, value, Icon, color, bg, path }) => (
-          <div key={label} onClick={() => navigate(path)}
-            style={{ background:T.surface, borderRadius:14, padding:16, border:`1px solid ${T.border}`, cursor:"pointer", transition:"box-shadow .15s" }}
-            onMouseEnter={e => e.currentTarget.style.boxShadow = "0 4px 20px rgba(0,0,0,0.08)"}
-            onMouseLeave={e => e.currentTarget.style.boxShadow = "none"}>
-            <div style={{ width:38, height:38, borderRadius:10, background:bg, display:"flex", alignItems:"center", justifyContent:"center", marginBottom:10 }}>
-              <Icon size={18} color={color}/>
-            </div>
-            <div style={{ fontSize:28, fontWeight:900, color, fontFamily:"Nunito,sans-serif" }}>{value}</div>
-            <div style={{ fontSize:12, color:T.text2, marginTop:2 }}>{label}</div>
-          </div>
-        ))}
-      </div>
+      {stats.error
+        ? <AsyncContent error={stats.error} onRetry={stats.reload} />
+        : <div className="admin-stats">{cards.map((c) => <StatCard key={c.label} {...c} />)}</div>}
 
       <div className="admin-grid">
-
-        {/* Présences par groupe */}
-        <div style={{ background:T.surface, borderRadius:14, border:`1px solid ${T.border}`, overflow:"hidden" }}>
-          <div style={{ padding:"14px 16px", borderBottom:`1px solid ${T.border}`, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-            <div style={{ fontSize:14, fontWeight:800, fontFamily:"Nunito,sans-serif", display:"flex", alignItems:"center", gap:6 }}>
-              <Layers size={14} color={T.purple}/> Présences par groupe
-            </div>
-            <span style={{ fontSize:12, color:T.text2 }}>
-              {new Date().toLocaleDateString("fr-FR", { day:"numeric", month:"long" })}
-            </span>
-          </div>
-          <div style={{ padding:"14px 16px" }}>
-            {(groupes.length ? groupes : DEMO_GROUPES).map(g => (
-              <div key={g.nom} style={{ marginBottom:16 }}>
-                <div style={{ display:"flex", justifyContent:"space-between", marginBottom:5 }}>
-                  <span style={{ fontSize:13, fontWeight:700, fontFamily:"Nunito,sans-serif" }}>{g.nom}</span>
-                  <span style={{ fontSize:13, fontWeight:800, color:g.color || T.teal }}>
-                    {g.presents}/{g.total}
-                  </span>
-                </div>
-                <div style={{ height:8, background:T.bg, borderRadius:10 }}>
-                  <div style={{ height:8, background:g.color || T.teal, borderRadius:10, width:`${Math.round((g.presents/g.total)*100)}%`, transition:"width .3s" }}/>
-                </div>
-                <div style={{ fontSize:11, color:T.text2, marginTop:3 }}>
-                  {Math.round((g.presents/g.total)*100)}% de taux de présence
-                </div>
-              </div>
-            ))}
-            <button onClick={() => navigate("/admin/groupes")} style={{
-              width:"100%", padding:"9px", background:T.purpleLight, color:T.purple,
-              border:"none", borderRadius:10, fontFamily:"Nunito,sans-serif", fontWeight:700,
-              fontSize:13, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", gap:4, marginTop:4,
-            }}>
-              Gérer les groupes <ChevronRight size={13}/>
-            </button>
-          </div>
-        </div>
-
-        {/* Colonne droite */}
-        <div className="admin-right">
-
-          {/* Incidents */}
-          <div style={{ background:T.surface, borderRadius:14, border:`1px solid ${T.border}`, overflow:"hidden" }}>
-            <div style={{ padding:"14px 16px", borderBottom:`1px solid ${T.border}`, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-              <div style={{ fontSize:14, fontWeight:800, fontFamily:"Nunito,sans-serif", display:"flex", alignItems:"center", gap:6 }}>
-                <AlertTriangle size={14} color={T.amber}/> Incidents récents
-              </div>
-              <button onClick={() => navigate("/admin/incidents")} style={{ background:"none", border:"none", cursor:"pointer", color:T.teal, fontSize:12, fontWeight:700, display:"flex", alignItems:"center", gap:3 }}>
-                Voir tout <ChevronRight size={12}/>
-              </button>
-            </div>
-            {incidents.map(inc => {
-              const [bg, col] = G_MAP[inc.gravite] || G_MAP.moyenne;
-              return (
-                <div key={inc.id} style={{ display:"flex", gap:10, padding:"10px 16px", borderBottom:`1px solid ${T.border}`, alignItems:"center" }}>
-                  <div style={{ width:34, height:34, borderRadius:9, background:bg, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
-                    <AlertTriangle size={15} color={col}/>
+        <Panel title="Présences par groupe" icon={Layers} to="/admin/groupes" linkLabel="Gérer les groupes">
+          <div style={{ padding: "14px 16px" }}>
+            <AsyncContent loading={stats.loading} error={stats.error} onRetry={stats.reload}
+              isEmpty={!s.groupes?.length} empty="Aucun groupe créé.">
+              {s.groupes?.map((g) => {
+                const rate = g.total ? Math.round((g.presents / g.total) * 100) : 0;
+                const color = g.couleur || T.teal;
+                return (
+                  <div key={g.id} style={{ marginBottom: 16 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5, fontSize: 13 }}>
+                      <span style={{ fontWeight: 700 }}>{g.nom}</span>
+                      <span style={{ fontWeight: 800, color }}>{g.presents}/{g.total}</span>
+                    </div>
+                    <div style={{ height: 8, background: T.bg, borderRadius: 10 }} role="progressbar"
+                      aria-valuenow={rate} aria-valuemin={0} aria-valuemax={100} aria-label={`Présence ${g.nom}`}>
+                      <div style={{ height: 8, background: color, borderRadius: 10, width: `${rate}%` }} />
+                    </div>
+                    <div style={{ fontSize: 11, color: T.text2, marginTop: 3 }}>{rate} % de présence</div>
                   </div>
-                  <div style={{ flex:1 }}>
-                    <div style={{ fontSize:13, fontWeight:700, fontFamily:"Nunito,sans-serif" }}>{inc.type}</div>
-                    <div style={{ fontSize:11, color:T.text2 }}>
-                      {inc.enfant?.prenom} {inc.enfant?.nom} · {new Date(inc.date).toLocaleDateString("fr-FR")}
+                );
+              })}
+            </AsyncContent>
+          </div>
+        </Panel>
+
+        <div className="admin-right">
+          <Panel title="Incidents à traiter" icon={AlertTriangle} iconColor={T.amber} to="/admin/incidents">
+            <AsyncContent loading={incidents.loading} error={incidents.error} onRetry={incidents.reload}
+              isEmpty={!incidents.data.length} empty="Aucun incident en attente.">
+              {incidents.data.slice(0, 3).map((inc) => {
+                const g = GRAVITE[inc.gravite] ?? GRAVITE.moyen;
+                return (
+                  <div key={inc.id} style={row}>
+                    <div style={{ width: 34, height: 34, borderRadius: 9, background: g.bg, display: "grid", placeItems: "center", flexShrink: 0 }}>
+                      <AlertTriangle size={15} color={g.color} aria-hidden="true" />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 700 }}>{inc.type}</div>
+                      <div style={{ fontSize: 11, color: T.text2 }}>{fullName(inc.enfant)}, {formatDate(inc.date)}</div>
+                    </div>
+                    <span style={{ background: g.bg, color: g.color, padding: "3px 9px", borderRadius: 20, fontSize: 11, fontWeight: 700 }}>
+                      {g.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </AsyncContent>
+          </Panel>
+
+          <Panel title="Factures non réglées" icon={CreditCard} iconColor={T.danger} to="/admin/facturation"
+            footer={factures.data.length > 0 && (
+              <div style={{ padding: "10px 16px", background: T.dangerLight, fontSize: 12, color: T.danger, fontWeight: 700 }}>
+                Total dû : {formatMoney(totalImpaye)}
+              </div>
+            )}>
+            <AsyncContent loading={factures.loading} error={factures.error} onRetry={factures.reload}
+              isEmpty={!factures.data.length} empty="Toutes les factures sont réglées.">
+              {factures.data.slice(0, 3).map((f) => (
+                <div key={f.id} style={row}>
+                  <div style={{ width: 34, height: 34, borderRadius: "50%", background: T.dangerLight, color: T.danger,
+                    display: "grid", placeItems: "center", fontWeight: 800, fontSize: 11, flexShrink: 0 }} aria-hidden="true">
+                    {initials(f.enfant)}
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 700 }}>{fullName(f.enfant)}</div>
+                    <div style={{ fontSize: 11, color: T.text2 }}>
+                      {periodLabel(f.mois, f.annee)}, {FACTURE_STATUT[f.statut]?.label.toLowerCase()}
                     </div>
                   </div>
-                  <span style={{ background:bg, color:col, padding:"3px 9px", borderRadius:20, fontSize:11, fontWeight:700, textTransform:"capitalize" }}>
-                    {inc.gravite}
-                  </span>
+                  <span style={{ fontSize: 14, fontWeight: 800, color: T.danger }}>{formatMoney(f.montant_du)}</span>
                 </div>
-              );
-            })}
-          </div>
-
-          {/* Factures impayées */}
-          <div style={{ background:T.surface, borderRadius:14, border:`1px solid ${T.border}`, overflow:"hidden" }}>
-            <div style={{ padding:"14px 16px", borderBottom:`1px solid ${T.border}`, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-              <div style={{ fontSize:14, fontWeight:800, fontFamily:"Nunito,sans-serif", display:"flex", alignItems:"center", gap:6 }}>
-                <CreditCard size={14} color={T.danger}/> Factures impayées
-              </div>
-              <button onClick={() => navigate("/admin/facturation")} style={{ background:"none", border:"none", cursor:"pointer", color:T.teal, fontSize:12, fontWeight:700, display:"flex", alignItems:"center", gap:3 }}>
-                Voir tout <ChevronRight size={12}/>
-              </button>
-            </div>
-            {factures.map((f, idx) => (
-              <div key={f.id || idx} style={{ display:"flex", gap:10, padding:"10px 16px", borderBottom:`1px solid ${T.border}`, alignItems:"center" }}>
-                <div style={{ width:34, height:34, borderRadius:"50%", background:T.dangerLight, color:T.danger, display:"flex", alignItems:"center", justifyContent:"center", fontWeight:800, fontSize:11, fontFamily:"Nunito,sans-serif", flexShrink:0 }}>
-                  {(f.enfant?.prenom||"?")[0]}{(f.enfant?.nom||"?")[0]}
-                </div>
-                <div style={{ flex:1 }}>
-                  <div style={{ fontSize:13, fontWeight:700 }}>{f.enfant?.prenom} {f.enfant?.nom}</div>
-                </div>
-                <span style={{ fontSize:14, fontWeight:800, color:T.danger }}>{f.montant_du}</span>
-              </div>
-            ))}
-            <div style={{ padding:"10px 16px", background:T.dangerLight, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-              <span style={{ fontSize:12, color:T.danger, fontWeight:700 }}>
-                Total impayé : {factures.length * 245},00 €
-              </span>
-              <button onClick={() => navigate("/admin/facturation")} style={{
-                padding:"6px 12px", background:T.danger, color:"#fff", border:"none",
-                borderRadius:8, fontFamily:"Nunito,sans-serif", fontWeight:700, fontSize:12, cursor:"pointer",
-              }}>
-                Gérer
-              </button>
-            </div>
-          </div>
-
+              ))}
+            </AsyncContent>
+          </Panel>
         </div>
       </div>
     </Shell>

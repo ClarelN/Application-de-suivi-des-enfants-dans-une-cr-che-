@@ -1,66 +1,48 @@
-import { useState, useEffect } from "react";
 import Shell from "../../components/layout/Shell";
 import { Download, CreditCard, Check, Clock } from "lucide-react";
 import { T } from "../../constants/theme";
-import api from "../../services/api";
-import toast from "react-hot-toast";
+import { listFrom, storageUrl } from "../../services/api";
+import { useApi } from "../../hooks/useApi";
+import { AsyncContent } from "../../components/ui/States";
+import { FACTURE_STATUT, formatMoney, fullName, periodLabel } from "../../utils/format";
 
-const DEMO = [
-  { id:1, mois:4, annee:2025, montant_du:"245.00", statut:"impayé", pdf_chemin:null      },
-  { id:2, mois:3, annee:2025, montant_du:"245.00", statut:"payé",   pdf_chemin:"/f2.pdf" },
-  { id:3, mois:2, annee:2025, montant_du:"245.00", statut:"payé",   pdf_chemin:"/f3.pdf" },
-  { id:4, mois:1, annee:2025, montant_du:"245.00", statut:"payé",   pdf_chemin:"/f4.pdf" },
-];
-
-const MOIS = ["","Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+const resteDu = (f) => Math.max(0, Number(f.montant_du) - Number(f.montant_paye ?? 0));
 
 export default function Factures() {
-  const [factures, setFactures] = useState([]);
+  const { data: factures, loading, error, reload } =
+    useApi("/parent/factures", { select: listFrom, initial: [] });
 
-  useEffect(() => {
-    api.get("/parent/factures")
-      .then(r => setFactures(r.data?.data?.length ? r.data.data : DEMO))
-      .catch(() => setFactures(DEMO));
-  }, []);
-
-  const totalDu = factures
-    .filter(f => f.statut === "impayé")
-    .reduce((acc, f) => acc + parseFloat(f.montant_du||0), 0);
-
-  const handleDownload = (f) => {
-    if (f.pdf_chemin) {
-      window.open(`http://127.0.0.1:8000/storage/${f.pdf_chemin}`, "_blank");
-    } else {
-      toast.error("PDF non disponible pour cette facture");
-    }
-  };
+  const ouvertes = factures.filter((f) => f.statut !== "regle");
+  const totalDu = ouvertes.reduce((acc, f) => acc + resteDu(f), 0);
+  const anneeCourante = new Date().getFullYear();
+  const regleesCetteAnnee = factures.filter((f) => f.statut === "regle" && f.annee === anneeCourante).length;
 
   return (
     <Shell role="parent" title="Mes factures">
 
       {/* Résumé */}
-      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:14, marginBottom:20 }}>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(220px, 1fr))", gap:14, marginBottom:20 }}>
         <div style={{ background:T.dangerLight, borderRadius:14, padding:18, border:`1px solid ${T.danger}25` }}>
           <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:6 }}>
             <CreditCard size={16} color={T.danger}/>
             <span style={{ fontSize:12, fontWeight:700, color:T.danger }}>Montant restant dû</span>
           </div>
           <div style={{ fontSize:28, fontWeight:900, fontFamily:"Nunito,sans-serif", color:T.text1 }}>
-            {totalDu.toFixed(2)} €
+            {formatMoney(totalDu)}
           </div>
           <div style={{ fontSize:12, color:T.text2 }}>
-            {factures.filter(f => f.statut==="impayé").length} facture{factures.filter(f => f.statut==="impayé").length>1?"s":""} impayée{factures.filter(f => f.statut==="impayé").length>1?"s":""}
+            {ouvertes.length === 0 ? "Aucune facture en attente" : `${ouvertes.length} facture${ouvertes.length > 1 ? "s" : ""} à régler`}
           </div>
         </div>
         <div style={{ background:T.tealLight, borderRadius:14, padding:18, border:`1px solid ${T.teal}25` }}>
           <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:6 }}>
             <Check size={16} color={T.teal}/>
-            <span style={{ fontSize:12, fontWeight:700, color:T.tealDark }}>Factures payées</span>
+            <span style={{ fontSize:12, fontWeight:700, color:T.tealDark }}>Factures réglées</span>
           </div>
           <div style={{ fontSize:28, fontWeight:900, fontFamily:"Nunito,sans-serif", color:T.text1 }}>
-            {factures.filter(f => f.statut==="payé").length}
+            {regleesCetteAnnee}
           </div>
-          <div style={{ fontSize:12, color:T.text2 }}>cette année</div>
+          <div style={{ fontSize:12, color:T.text2 }}>en {anneeCourante}</div>
         </div>
       </div>
 
@@ -69,43 +51,52 @@ export default function Factures() {
         <div style={{ padding:"14px 18px", borderBottom:`1px solid ${T.border}`, fontSize:14, fontWeight:800, fontFamily:"Nunito,sans-serif" }}>
           Historique des factures
         </div>
-        {factures.map((f, i) => (
-          <div key={f.id || i} style={{ display:"flex", alignItems:"center", gap:14, padding:"14px 18px", borderBottom:`1px solid ${T.border}` }}>
-            {/* Icône */}
-            <div style={{ width:44, height:44, borderRadius:12, background:f.statut==="payé"?T.tealLight:T.dangerLight, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
-              {f.statut==="payé"
-                ? <Check size={20} color={T.teal}/>
-                : <Clock size={20} color={T.danger}/>}
-            </div>
+        <AsyncContent loading={loading} error={error} onRetry={reload}
+          isEmpty={factures.length === 0} empty="Aucune facture pour le moment.">
+          {factures.map((f) => {
+            const statut = FACTURE_STATUT[f.statut] ?? FACTURE_STATUT.en_attente;
+            const reglee = f.statut === "regle";
+            const pdf = storageUrl(f.pdf_chemin);
+            return (
+              <div key={f.id} style={{ display:"flex", alignItems:"center", gap:14, padding:"14px 18px", borderBottom:`1px solid ${T.border}`, flexWrap:"wrap" }}>
+                <div style={{ width:44, height:44, borderRadius:12, background:statut.bg, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+                  {reglee ? <Check size={20} color={statut.color}/> : <Clock size={20} color={statut.color}/>}
+                </div>
 
-            {/* Infos */}
-            <div style={{ flex:1 }}>
-              <div style={{ fontSize:14, fontWeight:800, fontFamily:"Nunito,sans-serif" }}>
-                {MOIS[f.mois]} {f.annee}
+                <div style={{ flex:1, minWidth:140 }}>
+                  <div style={{ fontSize:14, fontWeight:800, fontFamily:"Nunito,sans-serif", textTransform:"capitalize" }}>
+                    {periodLabel(f.mois, f.annee)}
+                  </div>
+                  <div style={{ fontSize:12, color:T.text2 }}>{fullName(f.enfant)}</div>
+                </div>
+
+                <div style={{ textAlign:"right" }}>
+                  <div style={{ fontSize:16, fontWeight:900, fontFamily:"Nunito,sans-serif", color:statut.color }}>
+                    {formatMoney(f.montant_du)}
+                  </div>
+                  {f.statut === "partiellement_regle" && (
+                    <div style={{ fontSize:11, color:T.text2 }}>reste {formatMoney(resteDu(f))}</div>
+                  )}
+                  <span style={{ background:statut.bg, color:statut.color, padding:"2px 8px", borderRadius:20, fontSize:11, fontWeight:700 }}>
+                    {statut.label}
+                  </span>
+                </div>
+
+                {pdf ? (
+                  <a href={pdf} target="_blank" rel="noreferrer" style={{
+                    padding:"8px 12px", background:T.bg, border:`1px solid ${T.border}`,
+                    borderRadius:9, display:"flex", alignItems:"center", gap:5, textDecoration:"none",
+                    color:T.text2, fontFamily:"Nunito,sans-serif", fontWeight:700, fontSize:12,
+                  }}>
+                    <Download size={13}/> PDF
+                  </a>
+                ) : (
+                  <span style={{ fontSize:11, color:T.text3, minWidth:60, textAlign:"center" }}>PDF à venir</span>
+                )}
               </div>
-              <div style={{ fontSize:12, color:T.text2 }}>Lucas Martin</div>
-            </div>
-
-            {/* Montant */}
-            <div style={{ textAlign:"right" }}>
-              <div style={{ fontSize:16, fontWeight:900, fontFamily:"Nunito,sans-serif", color:f.statut==="payé"?T.teal:T.danger }}>
-                {parseFloat(f.montant_du).toFixed(2)} €
-              </div>
-              <span style={{ background:f.statut==="payé"?T.tealLight:T.dangerLight, color:f.statut==="payé"?T.tealDark:T.danger, padding:"2px 8px", borderRadius:20, fontSize:11, fontWeight:700 }}>
-                {f.statut==="payé" ? "Payé" : "Impayé"}
-              </span>
-            </div>
-
-            {/* Télécharger */}
-            <button onClick={() => handleDownload(f)} style={{
-              padding:"8px 12px", background:T.bg, border:`1px solid ${T.border}`,
-              borderRadius:9, cursor:"pointer", display:"flex", alignItems:"center", gap:5,
-              color:T.text2, fontFamily:"Nunito,sans-serif", fontWeight:700, fontSize:12,
-            }}>
-              <Download size={13}/> PDF
-            </button>
-          </div>
-        ))}
+            );
+          })}
+        </AsyncContent>
       </div>
     </Shell>
   );

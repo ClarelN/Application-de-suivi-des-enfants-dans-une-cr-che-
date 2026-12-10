@@ -1,32 +1,13 @@
-import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Shell from "../../components/layout/Shell";
 import {
   ArrowLeft, Edit2, AlertTriangle, Baby,
-  UserCheck, Layers, Calendar, Plus, BookOpen
+  UserCheck, Layers, Calendar, Plus, BookOpen, CheckSquare
 } from "lucide-react";
 import { T } from "../../constants/theme";
-import api from "../../services/api";
-
-const DEMO_ENFANT = {
-  id:1, nom:"Martin", prenom:"Lucas",
-  date_naissance:"2021-03-15", sexe:"M",
-  allergie:"Arachides, fruits à coque",
-  obs_medicale:"Asthme léger — inhalateur dans le sac",
-  statut:"actif", statut_presence:"present",
-  groupe:{ nom:"Les Poussins" },
-  personnes_autorisees:[
-    { id:1, nom:"Martin",  prenom:"Sophie", lien_parente:"Mère",      telephone:"06 12 34 56 78" },
-    { id:2, nom:"Martin",  prenom:"Jean",   lien_parente:"Père",      telephone:"06 98 76 54 32" },
-    { id:3, nom:"Dupont",  prenom:"Claire", lien_parente:"Grand-mère",telephone:"06 55 44 33 22" },
-  ],
-};
-
-const DEMO_SUIVIS = [
-  { id:1, date:"2025-04-21", repas:"Bien", sieste_debut:"13:30", sieste_fin:"15:00", humeur:"Joyeux",     note:"RAS" },
-  { id:2, date:"2025-04-20", repas:"Peu",  sieste_debut:"14:00", sieste_fin:"15:30", humeur:"Calme",      note:"Fatigué" },
-  { id:3, date:"2025-04-19", repas:"Bien", sieste_debut:"13:00", sieste_fin:"15:00", humeur:"Très actif", note:"Super journée" },
-];
+import { listFrom } from "../../services/api";
+import { useApi } from "../../hooks/useApi";
+import { HUMEUR, PRESENCE_STATUT, REPAS, formatSieste, todayISO } from "../../utils/format";
 
 const calcAge = (dob) => {
   if (!dob) return "—";
@@ -48,33 +29,24 @@ const InfoRow = ({ Icon, label, value }) => (
 export default function FicheEnfant() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [enfant, setEnfant] = useState(null);
-  const [suivis, setSuivis] = useState([]);
-
-  useEffect(() => {
-    api.get(`/enfants/${id}`)
-      .then(r => setEnfant(r.data?.data))
-      .catch(() => setEnfant(DEMO_ENFANT));
-    api.get(`/suivis?enfant_id=${id}`)
-      .then(r => setSuivis(r.data?.data?.slice(0,3) || []))
-      .catch(() => setSuivis(DEMO_SUIVIS));
-  }, [id]);
+  const { data: enfant, error, reload } = useApi(`/enfants/${id}`);
+  const { data: suivis } = useApi(`/suivis?enfant_id=${id}&per_page=5`, { select: listFrom, initial: [] });
+  const { data: presences } = useApi(`/presences?date=${todayISO()}`, { select: listFrom, initial: [] });
 
   if (!enfant) return (
     <Shell role="edu" title="Fiche enfant">
-      <div style={{ textAlign:"center", padding:60, color:T.text2 }}>Chargement…</div>
+      <div role={error ? "alert" : "status"} style={{ textAlign:"center", padding:60, color:error ? T.danger : T.text2 }}>
+        {error ?? "Chargement…"}
+        {error && <button type="button" onClick={reload} style={{ marginLeft:8, background:"none", border:"none", color:T.purple, fontWeight:700, cursor:"pointer" }}>Réessayer</button>}
+      </div>
     </Shell>
   );
 
   const ini = `${(enfant.prenom||"?")[0]}${(enfant.nom||"?")[0]}`;
-  const [pbg, pcol, plabel] = {
-    present:[T.tealLight, T.tealDark, "Présent"],
-    absent: [T.dangerLight, T.danger, "Absent"],
-    retard: [T.amberLight, T.amber,   "Retard"],
-  }[enfant.statut_presence] || [T.bg, T.text2, "—"];
+  const presence = PRESENCE_STATUT[presences.find((p) => p.enfant_id === enfant.id)?.statut];
+  const { bg: pbg, color: pcol, label: plabel } = presence ?? { bg: T.bg, color: T.text2, label: "Non pointé" };
 
-  const displaySuivis = suivis.length ? suivis : DEMO_SUIVIS;
-  const personnes = enfant.personnes_autorisees || DEMO_ENFANT.personnes_autorisees;
+  const personnes = enfant.personnes_autorisees ?? [];
   const pColors = ["coral","teal","purple","amber"];
 
   return (
@@ -103,7 +75,7 @@ export default function FicheEnfant() {
               background:pbg, border:`3px solid ${pcol}`,
               display:"flex", alignItems:"center", justifyContent:"center",
               fontSize:30, fontWeight:800, color:pcol, fontFamily:"Nunito,sans-serif",
-            }}>{ini}</div>
+            }} title={`Aujourd'hui : ${plabel}`} aria-label={`${enfant.prenom}, aujourd'hui : ${plabel}`}>{ini}</div>
             <div style={{ fontSize:18, fontWeight:800, fontFamily:"Nunito,sans-serif" }}>
               {enfant.prenom} {enfant.nom}
             </div>
@@ -203,16 +175,16 @@ export default function FicheEnfant() {
                 </tr>
               </thead>
               <tbody>
-                {displaySuivis.map((s, i) => (
+                {suivis.map((s, i) => (
                   <tr key={s.id || i} style={{ borderBottom:`1px solid ${T.border}` }}>
                     <td style={{ padding:"9px 12px", fontSize:12, color:T.text2 }}>
                       {new Date(s.date).toLocaleDateString("fr-FR")}
                     </td>
-                    <td style={{ padding:"9px 12px", fontSize:12 }}>{s.repas}</td>
+                    <td style={{ padding:"9px 12px", fontSize:12 }}>{REPAS[s.repas] ?? "—"}</td>
                     <td style={{ padding:"9px 12px", fontSize:12 }}>
-                      {s.sieste_debut && s.sieste_fin ? `${s.sieste_debut}–${s.sieste_fin}` : "—"}
+                      {formatSieste(s.sieste_debut, s.sieste_fin)}
                     </td>
-                    <td style={{ padding:"9px 12px", fontSize:12 }}>{s.humeur}</td>
+                    <td style={{ padding:"9px 12px", fontSize:12 }}>{HUMEUR[s.humeur] ? `${HUMEUR[s.humeur].icon} ${HUMEUR[s.humeur].label}` : "—"}</td>
                     <td style={{ padding:"9px 12px", fontSize:12, color:T.text2 }}>{s.note || "—"}</td>
                   </tr>
                 ))}

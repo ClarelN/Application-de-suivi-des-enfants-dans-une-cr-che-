@@ -1,8 +1,8 @@
 import { useState } from "react";
 import Shell from "../../components/layout/Shell";
-import { BarChart2, Download, FileText, Users, Baby, CreditCard, TrendingUp } from "lucide-react";
+import { BarChart2, Download, Users, Baby, CreditCard, TrendingUp } from "lucide-react";
 import { T } from "../../constants/theme";
-import api from "../../services/api";
+import api, { apiErrorMessage } from "../../services/api";
 import toast from "react-hot-toast";
 
 const RAPPORTS = [
@@ -23,22 +23,29 @@ export default function Rapports() {
   const handleGenerate = async (rapport) => {
     setGenerating(rapport.id);
     try {
-      const res = await api.get(`/rapports/${rapport.id}?mois=${mois+1}&annee=${annee}`, { responseType:"blob" }).catch(() => null);
-      if (res?.data) {
-        const url = URL.createObjectURL(res.data);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${rapport.id}_${MOIS[mois]}_${annee}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-      }
-      toast.success(`Rapport "${rapport.label}" généré !`);
-    } catch {
-      toast.success(`Rapport "${rapport.label}" généré !`);
+      const res = await api.get(`/rapports/${rapport.id}`, {
+        params: { mois: mois + 1, annee },
+        responseType: "blob",
+      });
+      const url = URL.createObjectURL(res.data);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${rapport.id}_${annee}-${String(mois + 1).padStart(2, "0")}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast.success(`${rapport.label} téléchargé.`);
+    } catch (err) {
+      // Avec responseType "blob", le JSON d'erreur arrive sous forme de Blob.
+      const body = err.response?.data instanceof Blob ? JSON.parse(await err.response.data.text().catch(() => "{}") || "{}") : null;
+      toast.error(body?.message ?? apiErrorMessage(err, "Le rapport n'a pas pu être généré."));
     } finally {
       setGenerating(null);
     }
   };
+
+  const years = Array.from({ length: 3 }, (_, i) => new Date().getFullYear() - i);
 
   return (
     <Shell role="admin" title="Rapports">
@@ -46,13 +53,13 @@ export default function Rapports() {
       {/* Période */}
       <div style={{ background:T.surface, borderRadius:14, border:`1px solid ${T.border}`, padding:"16px 20px", marginBottom:20, display:"flex", alignItems:"center", gap:16, flexWrap:"wrap" }}>
         <div style={{ fontSize:14, fontWeight:800, fontFamily:"Nunito,sans-serif" }}>Période :</div>
-        <select value={mois} onChange={e => setMois(Number(e.target.value))}
+        <select aria-label="Mois" value={mois} onChange={e => setMois(Number(e.target.value))}
           style={{ padding:"8px 12px", borderRadius:10, border:`1.5px solid ${T.border}`, fontSize:13, fontFamily:"Nunito,sans-serif" }}>
           {MOIS.map((m, i) => <option key={i} value={i}>{m}</option>)}
         </select>
-        <select value={annee} onChange={e => setAnnee(Number(e.target.value))}
+        <select aria-label="Année" value={annee} onChange={e => setAnnee(Number(e.target.value))}
           style={{ padding:"8px 12px", borderRadius:10, border:`1.5px solid ${T.border}`, fontSize:13, fontFamily:"Nunito,sans-serif" }}>
-          {[2024, 2025, 2026].map(y => <option key={y} value={y}>{y}</option>)}
+          {years.map(y => <option key={y} value={y}>{y}</option>)}
         </select>
         <span style={{ fontSize:13, color:T.text2 }}>
           Rapports pour <strong>{MOIS[mois]} {annee}</strong>
@@ -77,32 +84,13 @@ export default function Rapports() {
               {generating === r.id ? (
                 "Génération…"
               ) : (
-                <><Download size={14}/> Générer PDF</>
+                <><Download size={14} aria-hidden="true"/> Télécharger (CSV)</>
               )}
             </button>
           </div>
         ))}
       </div>
 
-      {/* Stats globales */}
-      <div style={{ background:T.surface, borderRadius:14, border:`1px solid ${T.border}`, padding:20, marginTop:20 }}>
-        <div style={{ fontSize:14, fontWeight:800, fontFamily:"Nunito,sans-serif", marginBottom:16, display:"flex", alignItems:"center", gap:6 }}>
-          <BarChart2 size={15} color={T.purple}/> Aperçu du mois — {MOIS[mois]} {annee}
-        </div>
-        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(160px,1fr))", gap:12 }}>
-          {[
-            ["Taux présence moyen","87%",    T.teal,   T.tealLight  ],
-            ["Incidents signalés", "5",      T.amber,  T.amberLight ],
-            ["Factures émises",    "47",     T.purple, T.purpleLight],
-            ["Taux recouvrement",  "74%",    T.coral,  T.coralLight ],
-          ].map(([label, val, color, bg]) => (
-            <div key={label} style={{ background:bg, borderRadius:12, padding:"14px" }}>
-              <div style={{ fontSize:24, fontWeight:900, color, fontFamily:"Nunito,sans-serif" }}>{val}</div>
-              <div style={{ fontSize:11, color:T.text2, marginTop:2 }}>{label}</div>
-            </div>
-          ))}
-        </div>
-      </div>
     </Shell>
   );
 }

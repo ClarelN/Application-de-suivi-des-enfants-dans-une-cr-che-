@@ -1,280 +1,180 @@
-import { useState, useEffect } from "react";
-import Shell from "../../components/layout/Shell";
-import { AlertTriangle, Plus, Check, Eye, MoreVertical, Baby, Clock, X } from "lucide-react";
-import { T } from "../../constants/theme";
-import api from "../../services/api";
+import { useState } from "react";
+import { AlertTriangle, Check, Plus } from "lucide-react";
 import toast from "react-hot-toast";
-import Swal from "sweetalert2";
+import Shell from "../../components/layout/Shell";
+import Dialog from "../../components/ui/Dialog";
+import { AsyncContent } from "../../components/ui/States";
+import { useApi } from "../../hooks/useApi";
+import api, { apiErrorMessage } from "../../services/api";
+import { GRAVITE, formatDate, fullName, todayISO } from "../../utils/format";
+import { T } from "../../constants/theme";
 
-const DEMO = [
-  { id:1, type:"Réaction allergique", description:"Réaction cutanée suite au repas", gravite:"élevée",  traite:false, date:"2025-04-21", enfant:{ prenom:"Emma",  nom:"Dupont"  } },
-  { id:2, type:"Chute légère",         description:"Chute dans la cour de récréation", gravite:"faible",  traite:false, date:"2025-04-20", enfant:{ prenom:"Noah",  nom:"Bernard" } },
-  { id:3, type:"Conflit entre enfants",description:"Dispute au sujet d'un jouet",      gravite:"moyenne", traite:true,  date:"2025-04-19", enfant:{ prenom:"Lucas", nom:"Martin"  } },
+const FILTERS = [
+  ["tous", "Tous", () => true],
+  ["ouverts", "À traiter", (i) => !i.traite],
+  ["traites", "Traités", (i) => i.traite],
 ];
 
-const GRAVITE_MAP = {
-  élevée:  { bg:T.dangerLight, col:T.danger,  label:"Élevée"  },
-  moyenne: { bg:T.amberLight,  col:T.amber,   label:"Moyenne" },
-  faible:  { bg:T.tealLight,   col:T.teal,    label:"Faible"  },
-  high:    { bg:T.dangerLight, col:T.danger,  label:"Élevée"  },
-  low:     { bg:T.tealLight,   col:T.teal,    label:"Faible"  },
-};
+const inputStyle = { width: "100%", padding: "10px 12px", borderRadius: 10, border: `1.5px solid ${T.border}`, fontSize: 14 };
+const labelStyle = { fontSize: 12, fontWeight: 700, color: T.text2, display: "block", marginBottom: 5 };
 
-const TABS = ["Tous","Non traités","Traités"];
+const EMPTY_FORM = { enfant_id: "", type: "", description: "", gravite: "faible", date: todayISO() };
 
-export default function Incidents() {
-  const [tab,       setTab]       = useState(0);
-  const [incidents, setIncidents] = useState([]);
-  const [showForm,  setShowForm]  = useState(false);
+function IncidentForm({ enfants, onCreated }) {
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [saving, setSaving] = useState(false);
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  // Formulaire
-  const [type,     setType]    = useState("");
-  const [desc,     setDesc]    = useState("");
-  const [gravite,  setGravite] = useState("faible");
-  const [enfantId, setEnfantId]= useState("");
-  const [enfants,  setEnfants] = useState([]);
-  const [saving,   setSaving]  = useState(false);
-
-  useEffect(() => {
-    api.get("/incidents")
-      .then(r => setIncidents(r.data?.data?.length ? r.data.data : DEMO))
-      .catch(() => setIncidents(DEMO));
-    api.get("/enfants")
-      .then(r => setEnfants(r.data?.data || []))
-      .catch(() => {});
-  }, []);
-
-  const filtered = incidents.filter(inc => {
-    if (tab === 1) return !inc.traite;
-    if (tab === 2) return  inc.traite;
-    return true;
-  });
-
-  const marquerTraite = (id) => {
-    api.patch(`/incidents/${id}`, { traite:true })
-      .then(() => {
-        setIncidents(prev => prev.map(i => i.id === id ? { ...i, traite:true } : i));
-        toast.success("Incident marqué comme traité");
-      })
-      .catch(() => {
-        setIncidents(prev => prev.map(i => i.id === id ? { ...i, traite:true } : i));
-        toast.success("Incident marqué comme traité");
-      });
-  };
-
-  const handleSubmit = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    if (!type) return toast.error("Indiquez le type d'incident");
     setSaving(true);
     try {
-      await api.post("/incidents", {
-        type, description:desc, gravite,
-        enfant_id: enfantId || null,
-        date: new Date().toISOString().split("T")[0],
-      });
-      toast.success("Incident signalé !");
-      setShowForm(false); setType(""); setDesc(""); setGravite("faible"); setEnfantId("");
-      api.get("/incidents").then(r => setIncidents(r.data?.data || DEMO)).catch(() => {});
-    } catch {
-      toast.error("Erreur lors de l'enregistrement");
+      const { data } = await api.post("/incidents", form);
+      toast.success("Incident signalé.");
+      onCreated(data.data);
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "L'incident n'a pas été enregistré."));
     } finally {
       setSaving(false);
     }
   };
 
-  const g = (gravite) => GRAVITE_MAP[gravite] || GRAVITE_MAP.moyenne;
+  return (
+    <form onSubmit={submit}>
+      <label htmlFor="incident-enfant" style={labelStyle}>Enfant concerné</label>
+      <select id="incident-enfant" required value={form.enfant_id} onChange={set("enfant_id")} style={{ ...inputStyle, marginBottom: 14 }}>
+        <option value="" disabled>Choisir un enfant</option>
+        {enfants.map((e) => <option key={e.id} value={e.id}>{fullName(e)}</option>)}
+      </select>
+
+      <div className="form-grid">
+        <div style={{ marginBottom: 14 }}>
+          <label htmlFor="incident-type" style={labelStyle}>Type</label>
+          <input id="incident-type" required maxLength={255} value={form.type} onChange={set("type")}
+            placeholder="Chute, fièvre, conflit…" style={inputStyle} />
+        </div>
+        <div style={{ marginBottom: 14 }}>
+          <label htmlFor="incident-date" style={labelStyle}>Date</label>
+          <input id="incident-date" type="date" required max={todayISO()} value={form.date} onChange={set("date")} style={inputStyle} />
+        </div>
+      </div>
+
+      <fieldset style={{ border: 0, marginBottom: 14 }}>
+        <legend style={labelStyle}>Gravité</legend>
+        <div style={{ display: "flex", gap: 8 }}>
+          {Object.entries(GRAVITE).map(([value, g]) => {
+            const active = form.gravite === value;
+            return (
+              <button key={value} type="button" aria-pressed={active} onClick={() => setForm((f) => ({ ...f, gravite: value }))}
+                style={{ flex: 1, padding: 9, borderRadius: 10, cursor: "pointer", fontSize: 13, fontWeight: 700,
+                  border: `2px solid ${active ? g.color : T.border}`, background: active ? g.bg : T.surface, color: active ? g.color : T.text2 }}>
+                {g.label}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <label htmlFor="incident-description" style={labelStyle}>Description</label>
+      <textarea id="incident-description" rows={3} value={form.description} onChange={set("description")}
+        placeholder="Circonstances, soins apportés, parents prévenus…" style={{ ...inputStyle, resize: "vertical", marginBottom: 18 }} />
+
+      <button type="submit" disabled={saving}
+        style={{ width: "100%", padding: 11, background: T.danger, color: "#fff", border: "none", borderRadius: 10,
+          fontWeight: 800, fontSize: 14, cursor: saving ? "wait" : "pointer", opacity: saving ? 0.75 : 1 }}>
+        {saving ? "Enregistrement…" : "Signaler l'incident"}
+      </button>
+    </form>
+  );
+}
+
+export default function Incidents({ role = "edu" }) {
+  const incidents = useApi("/incidents", { initial: [] });
+  const enfants = useApi("/enfants", { initial: [] });
+  const [filter, setFilter] = useState("ouverts");
+  const [formOpen, setFormOpen] = useState(false);
+  const [pending, setPending] = useState(null);
+
+  const predicate = FILTERS.find(([key]) => key === filter)[2];
+  const visible = incidents.data.filter(predicate);
+
+  const marquerTraite = async (incident) => {
+    setPending(incident.id);
+    try {
+      const { data } = await api.patch(`/incidents/${incident.id}`, { traite: true });
+      incidents.setData((list) => list.map((i) => (i.id === incident.id ? data.data : i)));
+      toast.success("Incident marqué comme traité.");
+    } catch (err) {
+      toast.error(apiErrorMessage(err));
+    } finally {
+      setPending(null);
+    }
+  };
+
+  const onCreated = (incident) => {
+    incidents.setData((list) => [incident, ...list]);
+    setFormOpen(false);
+  };
 
   return (
-    <Shell role="edu" title="Incidents">
-
-      {/* Toolbar */}
-      <div style={{ display:"flex", gap:8, marginBottom:18, flexWrap:"wrap", alignItems:"center" }}>
-        <div style={{ display:"flex", gap:6 }}>
-          {TABS.map((t, i) => (
-            <button key={t} onClick={() => setTab(i)} style={{
-              padding:"8px 16px", borderRadius:10,
-              background: tab===i ? T.coral : T.surface,
-              color: tab===i ? "#fff" : T.text2,
-              border:`1px solid ${tab===i ? T.coral : T.border}`,
-              fontFamily:"Nunito,sans-serif", fontWeight:700, fontSize:13, cursor:"pointer",
-            }}>{t}</button>
+    <Shell role={role} title="Incidents">
+      <div style={{ display: "flex", gap: 8, marginBottom: 18, flexWrap: "wrap", alignItems: "center" }}>
+        <div role="group" aria-label="Filtrer les incidents" style={{ display: "flex", gap: 8 }}>
+          {FILTERS.map(([key, label, test]) => (
+            <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}
+              style={{ padding: "8px 16px", borderRadius: 10, fontWeight: 700, fontSize: 13, cursor: "pointer",
+                border: `1px solid ${filter === key ? T.danger : T.border}`,
+                background: filter === key ? T.danger : T.surface, color: filter === key ? "#fff" : T.text2 }}>
+              {label} ({incidents.data.filter(test).length})
+            </button>
           ))}
         </div>
-        <button onClick={() => setShowForm(true)} style={{
-          marginLeft:"auto", display:"flex", alignItems:"center", gap:6,
-          padding:"9px 16px", background:T.coral, color:"#fff",
-          border:"none", borderRadius:10, fontFamily:"Nunito,sans-serif",
-          fontWeight:700, fontSize:13, cursor:"pointer",
-        }}>
-          <Plus size={14}/> Signaler
+        <button type="button" onClick={() => setFormOpen(true)}
+          style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", background: T.danger,
+            color: "#fff", border: "none", borderRadius: 10, fontWeight: 700, fontSize: 13, cursor: "pointer" }}>
+          <Plus size={15} aria-hidden="true" /> Signaler un incident
         </button>
       </div>
 
-      {/* Liste */}
-      <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
-        {filtered.length === 0 && (
-          <div style={{ background:T.surface, borderRadius:14, border:`1px solid ${T.border}`, padding:40, textAlign:"center", color:T.text2 }}>
-            Aucun incident dans cette catégorie
-          </div>
-        )}
-        {filtered.map(inc => {
-          const { bg, col, label } = g(inc.gravite);
-          return (
-            <div key={inc.id} style={{ background:T.surface, borderRadius:14, border:`1px solid ${T.border}`, padding:16 }}>
-              <div style={{ display:"flex", gap:12, alignItems:"flex-start" }}>
-                <div style={{ width:46, height:46, borderRadius:12, background:bg, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
-                  <AlertTriangle size={22} color={col}/>
-                </div>
-                <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ display:"flex", gap:8, alignItems:"center", flexWrap:"wrap", marginBottom:4 }}>
-                    <span style={{ fontSize:15, fontWeight:800, fontFamily:"Nunito,sans-serif", color:T.text1 }}>
-                      {inc.type}
-                    </span>
-                    <span style={{ background:bg, color:col, padding:"3px 10px", borderRadius:20, fontSize:11, fontWeight:700 }}>
-                      {label}
-                    </span>
-                    {inc.traite && (
-                      <span style={{ background:T.tealLight, color:T.tealDark, padding:"3px 10px", borderRadius:20, fontSize:11, fontWeight:700, display:"flex", alignItems:"center", gap:4 }}>
-                        <Check size={10}/> Traité
-                      </span>
-                    )}
+      <AsyncContent loading={incidents.loading} error={incidents.error} onRetry={incidents.reload}
+        isEmpty={!visible.length} empty={filter === "ouverts" ? "Aucun incident à traiter." : "Aucun incident."}>
+        <ul style={{ listStyle: "none", display: "grid", gap: 12 }}>
+          {visible.map((inc) => {
+            const g = GRAVITE[inc.gravite] ?? GRAVITE.moyen;
+            return (
+              <li key={inc.id} style={{ background: T.surface, borderRadius: 14, border: `1px solid ${T.border}`,
+                borderLeft: `4px solid ${inc.traite ? T.border : g.color}`, padding: "14px 16px",
+                display: "flex", gap: 14, alignItems: "flex-start", flexWrap: "wrap" }}>
+                <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 10, background: g.bg, display: "grid", placeItems: "center", flexShrink: 0 }}>
+                  <AlertTriangle size={17} color={g.color} />
+                </span>
+                <div style={{ flex: 1, minWidth: 200 }}>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                    <h2 style={{ fontSize: 15, fontWeight: 800 }}>{inc.type}</h2>
+                    <span style={{ background: g.bg, color: g.color, padding: "2px 9px", borderRadius: 20, fontSize: 11, fontWeight: 700 }}>{g.label}</span>
+                    {inc.traite && <span style={{ fontSize: 11, fontWeight: 700, color: T.tealDark }}>Traité</span>}
                   </div>
-                  {inc.description && (
-                    <div style={{ fontSize:13, color:T.text2, marginBottom:6, lineHeight:1.5 }}>
-                      {inc.description}
-                    </div>
-                  )}
-                  <div style={{ display:"flex", gap:16, fontSize:12, color:T.text2 }}>
-                    {inc.enfant && (
-                      <span style={{ display:"flex", alignItems:"center", gap:4 }}>
-                        <Baby size={12}/> {inc.enfant.prenom} {inc.enfant.nom}
-                      </span>
-                    )}
-                    <span style={{ display:"flex", alignItems:"center", gap:4 }}>
-                      <Clock size={12}/> {new Date(inc.date).toLocaleDateString("fr-FR")}
-                    </span>
-                  </div>
+                  <p style={{ fontSize: 12, color: T.text2, marginTop: 2 }}>{fullName(inc.enfant)}, {formatDate(inc.date)}</p>
+                  {inc.description && <p style={{ fontSize: 13, marginTop: 6 }}>{inc.description}</p>}
                 </div>
-              </div>
-
-              {!inc.traite && (
-                <div style={{ display:"flex", gap:8, marginTop:12, paddingTop:10, borderTop:`1px solid ${T.border}` }}>
-                  <button onClick={() => marquerTraite(inc.id)} style={{
-                    display:"flex", alignItems:"center", gap:6, padding:"7px 14px",
-                    background:T.tealLight, color:T.teal, border:"none", borderRadius:9,
-                    fontFamily:"Nunito,sans-serif", fontWeight:700, fontSize:12, cursor:"pointer",
-                  }}>
-                    <Check size={13}/> Marquer traité
+                {!inc.traite && (
+                  <button type="button" onClick={() => marquerTraite(inc)} disabled={pending === inc.id}
+                    style={{ display: "flex", alignItems: "center", gap: 5, padding: "7px 12px", background: T.tealLight, color: T.tealDark,
+                      border: "none", borderRadius: 9, fontWeight: 700, fontSize: 12, cursor: "pointer", opacity: pending === inc.id ? 0.6 : 1 }}>
+                    <Check size={13} aria-hidden="true" /> Marquer traité
                   </button>
-                  <button style={{
-                    display:"flex", alignItems:"center", gap:6, padding:"7px 14px",
-                    background:T.bg, color:T.text2, border:`1px solid ${T.border}`,
-                    borderRadius:9, fontFamily:"Nunito,sans-serif", fontWeight:700, fontSize:12, cursor:"pointer",
-                  }}>
-                    <Eye size={13}/> Détails
-                  </button>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </AsyncContent>
 
-      {/* Modal formulaire signalement */}
-      {showForm && (
-        <>
-          <div onClick={() => setShowForm(false)} style={{
-            position:"fixed", inset:0, zIndex:40,
-            background:"rgba(0,0,0,0.45)", backdropFilter:"blur(4px)",
-          }}/>
-          <div style={{
-            position:"fixed", top:"50%", left:"50%",
-            transform:"translate(-50%, -50%)",
-            zIndex:50, width:"100%", maxWidth:480,
-            background:T.surface, borderRadius:20,
-            padding:28, margin:16, boxSizing:"border-box",
-            boxShadow:"0 24px 80px rgba(0,0,0,0.2)",
-          }}>
-            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:20 }}>
-              <div style={{ fontSize:17, fontWeight:800, fontFamily:"Nunito,sans-serif" }}>
-                Signaler un incident
-              </div>
-              <button onClick={() => setShowForm(false)} style={{ background:T.bg, border:"none", borderRadius:8, padding:6, cursor:"pointer", display:"flex" }}>
-                <X size={18} color={T.text2}/>
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit}>
-              {/* Type */}
-              <div style={{ marginBottom:14 }}>
-                <label style={{ fontSize:11, fontWeight:700, color:T.text2, display:"block", marginBottom:5, textTransform:"uppercase", letterSpacing:"0.07em" }}>
-                  Type d'incident *
-                </label>
-                <input value={type} onChange={e => setType(e.target.value)} required
-                  placeholder="Ex : Chute, Réaction allergique…"
-                  style={{ width:"100%", padding:"10px 12px", borderRadius:10, border:`1.5px solid ${T.border}`, fontSize:14, fontFamily:"Nunito Sans,sans-serif", boxSizing:"border-box" }}/>
-              </div>
-
-              {/* Description */}
-              <div style={{ marginBottom:14 }}>
-                <label style={{ fontSize:11, fontWeight:700, color:T.text2, display:"block", marginBottom:5, textTransform:"uppercase", letterSpacing:"0.07em" }}>
-                  Description
-                </label>
-                <textarea value={desc} onChange={e => setDesc(e.target.value)} rows={3}
-                  placeholder="Décrivez l'incident…"
-                  style={{ width:"100%", padding:"10px 12px", borderRadius:10, border:`1.5px solid ${T.border}`, fontSize:14, fontFamily:"Nunito Sans,sans-serif", resize:"none", boxSizing:"border-box" }}/>
-              </div>
-
-              {/* Gravité */}
-              <div style={{ marginBottom:14 }}>
-                <label style={{ fontSize:11, fontWeight:700, color:T.text2, display:"block", marginBottom:8, textTransform:"uppercase", letterSpacing:"0.07em" }}>
-                  Gravité *
-                </label>
-                <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:8 }}>
-                  {[["faible","Faible",T.teal,T.tealLight],["moyenne","Moyenne",T.amber,T.amberLight],["élevée","Élevée",T.danger,T.dangerLight]].map(([val,lbl,col,bg]) => (
-                    <div key={val} onClick={() => setGravite(val)}
-                      style={{ padding:"10px", borderRadius:10, textAlign:"center", cursor:"pointer",
-                        border:`2px solid ${gravite===val ? col : T.border}`,
-                        background: gravite===val ? bg : T.surface,
-                        fontSize:13, fontWeight:700, color:gravite===val ? col : T.text2,
-                        transition:"all .15s",
-                      }}>
-                      {lbl}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Enfant concerné */}
-              {enfants.length > 0 && (
-                <div style={{ marginBottom:20 }}>
-                  <label style={{ fontSize:11, fontWeight:700, color:T.text2, display:"block", marginBottom:5, textTransform:"uppercase", letterSpacing:"0.07em" }}>
-                    Enfant concerné
-                  </label>
-                  <select value={enfantId} onChange={e => setEnfantId(e.target.value)}
-                    style={{ width:"100%", padding:"10px 12px", borderRadius:10, border:`1.5px solid ${T.border}`, fontSize:14, fontFamily:"Nunito,sans-serif", background:T.surface }}>
-                    <option value="">Sélectionner (optionnel)</option>
-                    {enfants.map(e => (
-                      <option key={e.id} value={e.id}>{e.prenom} {e.nom}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div style={{ display:"flex", gap:10, justifyContent:"flex-end" }}>
-                <button type="button" onClick={() => setShowForm(false)}
-                  style={{ padding:"10px 18px", background:T.bg, color:T.text2, border:`1.5px solid ${T.border}`, borderRadius:10, fontFamily:"Nunito,sans-serif", fontWeight:700, cursor:"pointer" }}>
-                  Annuler
-                </button>
-                <button type="submit" disabled={saving}
-                  style={{ display:"flex", alignItems:"center", gap:6, padding:"10px 22px", background:T.coral, color:"#fff", border:"none", borderRadius:10, fontFamily:"Nunito,sans-serif", fontWeight:800, cursor:saving?"not-allowed":"pointer", opacity:saving?0.75:1 }}>
-                  <AlertTriangle size={14}/> {saving ? "Envoi…" : "Signaler"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </>
-      )}
+      <Dialog open={formOpen} title="Signaler un incident" onClose={() => setFormOpen(false)}>
+        {enfants.error
+          ? <p style={{ color: T.danger, fontSize: 13 }}>{enfants.error}</p>
+          : <IncidentForm enfants={enfants.data} onCreated={onCreated} />}
+      </Dialog>
     </Shell>
   );
 }

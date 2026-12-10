@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useMemo } from "react";
 import Shell from "../../components/layout/Shell";
 import {
   Baby, CheckSquare, BookOpen, AlertTriangle,
@@ -6,81 +6,44 @@ import {
 } from "lucide-react";
 import { T } from "../../constants/theme";
 import { useNavigate } from "react-router-dom";
-import api from "../../services/api";
+import { listFrom } from "../../services/api";
+import { useApi } from "../../hooks/useApi";
+import { getUser } from "../../services/session";
+import { GRAVITE, PRESENCE_STATUT, fullName, initials, todayISO } from "../../utils/format";
+
+const asList = { select: listFrom, initial: [] };
 
 export default function DashEdu() {
   const navigate = useNavigate();
-  const user = JSON.parse(localStorage.getItem("user") || "{}");
+  const user = getUser() ?? {};
 
-  const [stats, setStats]       = useState({ presents:0, absents:0, retards:0, suivis:0 });
-  const [enfants, setEnfants]   = useState([]);
-  const [incidents, setIncidents] = useState([]);
-  const [messages, setMessages] = useState([]);
-  const [loading, setLoading]   = useState(true);
+  const enfants   = useApi("/enfants?per_page=200", asList);
+  const presences = useApi(`/presences?date=${todayISO()}`, asList);
+  const incidents = useApi("/incidents?traite=false", asList);
+  const messages  = useApi("/messages?lu=false", asList);
+  const loading = enfants.loading || presences.loading;
+  const today = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
-  useEffect(() => {
-    const today = new Date().toISOString().split("T")[0];
-    Promise.all([
-      api.get("/enfants").catch(() => ({ data: { data: [] } })),
-      api.get(`/attendances?date=${today}`).catch(() => ({ data: { data: [] } })),
-      api.get("/incidents?traite=false").catch(() => ({ data: { data: [] } })),
-      api.get("/messages?lu=false").catch(() => ({ data: { data: [] } })),
-    ]).then(([enfantsRes, attendRes, incRes, msgRes]) => {
-      const att = attendRes.data?.data || [];
-      setEnfants(enfantsRes.data?.data || []);
-      setStats({
-        presents: att.filter(a => a.statut === "present").length,
-        absents:  att.filter(a => a.statut === "absent").length,
-        retards:  att.filter(a => a.statut === "retard").length,
-        suivis:   (enfantsRes.data?.data?.length || 0) - att.length,
-      });
-      setIncidents(incRes.data?.data?.slice(0, 3) || []);
-      setMessages(msgRes.data?.data?.slice(0, 3) || []);
-    }).finally(() => setLoading(false));
-  }, []);
+  const statutDuJour = useMemo(
+    () => Object.fromEntries(presences.data.map((p) => [p.enfant_id, p.statut])),
+    [presences.data],
+  );
 
-  // ── Données de démo si API vide ──
-  const demoEnfants = [
-    { id:1, nom:"Martin",  prenom:"Lucas", statut_presence:"present" },
-    { id:2, nom:"Dupont",  prenom:"Emma",  statut_presence:"absent"  },
-    { id:3, nom:"Bernard", prenom:"Noah",  statut_presence:"retard"  },
-    { id:4, nom:"Rousseau",prenom:"Léa",   statut_presence:"present" },
-    { id:5, nom:"Petit",   prenom:"Tom",   statut_presence:"present" },
-  ];
-  const demoStats = { presents:12, absents:2, retards:1, suivis:5 };
-  const demoIncidents = [
-    { id:1, type:"Réaction allergique", enfant_nom:"Emma D.",   gravite:"élevée"  },
-    { id:2, type:"Chute légère",         enfant_nom:"Noah B.",   gravite:"faible"  },
-    { id:3, type:"Conflit",              enfant_nom:"Lucas M.",  gravite:"moyenne" },
-  ];
-  const demoMessages = [
-    { id:1, sujet:"Compte-rendu sortie parc", expediteur:"Sophie Martin" },
-    { id:2, sujet:"Réunion équipe jeudi",      expediteur:"Direction"     },
-    { id:3, sujet:"Absence de Lucas demain",   expediteur:"Jean Martin"   },
-  ];
-
-  const displayStats    = stats.presents > 0 ? stats : demoStats;
-  const displayEnfants  = enfants.length > 0  ? enfants.slice(0,5) : demoEnfants;
-  const displayIncidents= incidents.length > 0 ? incidents : demoIncidents;
-  const displayMessages = messages.length > 0  ? messages : demoMessages;
-
-  const today = new Date().toLocaleDateString("fr-FR", {
-    weekday:"long", day:"numeric", month:"long", year:"numeric"
-  });
+  const compte = (statut) => presences.data.filter((p) => p.statut === statut).length;
+  const nonPointes = enfants.data.filter((e) => !statutDuJour[e.id]).length;
+  const displayStats = { presents: compte("present"), absents: compte("absent"), retards: compte("retard"), nonPointes };
+  const displayEnfants = enfants.data.slice(0, 5);
+  const displayIncidents = incidents.data.slice(0, 3);
+  // Seuls les messages reçus non lus sont à traiter.
+  const displayMessages = messages.data.filter((m) => m.destinataire_id === user.id).slice(0, 3);
 
   const statCards = [
     { label:"Présents",      value:displayStats.presents, Icon:CheckSquare, color:T.teal,   bg:T.tealLight },
     { label:"Absents",       value:displayStats.absents,  Icon:Clock,       color:T.danger, bg:T.dangerLight },
     { label:"Retards",       value:displayStats.retards,  Icon:TrendingUp,  color:T.amber,  bg:T.amberLight },
-    { label:"Suivis à faire",value:displayStats.suivis,   Icon:BookOpen,    color:T.purple, bg:T.purpleLight },
+    { label:"Non pointés",   value:displayStats.nonPointes, Icon:BookOpen,  color:T.purple, bg:T.purpleLight },
   ];
 
-  const graviteColor = (g) => {
-    if (!g) return "amber";
-    if (g === "élevée" || g === "high")   return "danger";
-    if (g === "faible" || g === "low")    return "teal";
-    return "amber";
-  };
 
   return (
     <Shell role="edu" title="Tableau de bord">
@@ -172,13 +135,13 @@ export default function DashEdu() {
             </button>
           </div>
 
+          {!loading && displayEnfants.length === 0 && (
+            <p style={{ margin:0, padding:"16px", fontSize:13, color:T.text2 }}>Aucun enfant dans vos groupes.</p>
+          )}
           {displayEnfants.map((e, idx) => {
-            const s = e.statut_presence || "present";
-            const ini = `${(e.prenom||"?")[0]}${(e.nom||"?")[0]}`;
-            const bgAv = s==="present" ? T.tealLight : s==="retard" ? T.amberLight : T.dangerLight;
-            const colAv = s==="present" ? T.tealDark : s==="retard" ? T.amber : T.danger;
-            const badgeBg = s==="present" ? T.tealLight : s==="retard" ? T.amberLight : T.dangerLight;
-            const badgeCol = s==="present" ? T.tealDark : s==="retard" ? T.amber : T.danger;
+            const presence = PRESENCE_STATUT[statutDuJour[e.id]] ?? { label: "Non pointé", color: T.text2, bg: T.bg };
+            const ini = initials(e);
+            const bgAv = presence.bg, colAv = presence.color, badgeBg = presence.bg, badgeCol = presence.color;
 
             return (
               <div key={e.id || idx} style={{
@@ -205,7 +168,7 @@ export default function DashEdu() {
                   display: "flex", alignItems: "center", gap: 4,
                 }}>
                   <span style={{ width:5, height:5, borderRadius:"50%", background:badgeCol }}/>
-                  {s === "present" ? "Présent" : s === "retard" ? "Retard" : "Absent"}
+                  {presence.label}
                 </span>
               </div>
             );
@@ -225,7 +188,7 @@ export default function DashEdu() {
               display: "flex", justifyContent: "space-between", alignItems: "center",
             }}>
               <div style={{ fontSize: 14, fontWeight: 800, fontFamily: "Nunito,sans-serif", display:"flex", alignItems:"center", gap:6 }}>
-                <AlertTriangle size={15} color={T.orange || T.amber}/>
+                <AlertTriangle size={15} color={T.amber}/>
                 Incidents ouverts
               </div>
               <button onClick={() => navigate("/edu/incidents")} style={{
@@ -236,10 +199,11 @@ export default function DashEdu() {
                 Voir tout <ChevronRight size={12}/>
               </button>
             </div>
+            {!loading && displayIncidents.length === 0 && (
+              <p style={{ margin:0, padding:"16px", fontSize:13, color:T.text2 }}>Aucun incident en attente.</p>
+            )}
             {displayIncidents.map((inc, idx) => {
-              const gc = graviteColor(inc.gravite);
-              const gcMap = { danger:T.danger, teal:T.teal, amber:T.amber };
-              const gbgMap = { danger:T.dangerLight, teal:T.tealLight, amber:T.amberLight };
+              const gravite = GRAVITE[inc.gravite] ?? GRAVITE.moyen;
               return (
                 <div key={inc.id || idx} style={{
                   display: "flex", gap: 10, alignItems: "center",
@@ -247,25 +211,25 @@ export default function DashEdu() {
                 }}>
                   <div style={{
                     width: 34, height: 34, borderRadius: 9,
-                    background: gbgMap[gc] || T.amberLight,
+                    background: gravite.bg,
                     display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
                   }}>
-                    <AlertTriangle size={15} color={gcMap[gc] || T.amber}/>
+                    <AlertTriangle size={15} color={gravite.color}/>
                   </div>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontSize: 13, fontWeight: 700, fontFamily: "Nunito,sans-serif" }}>
                       {inc.type || inc.description}
                     </div>
                     <div style={{ fontSize: 11, color: T.text2 }}>
-                      {inc.enfant_nom || `${inc.enfant?.prenom || ""} ${inc.enfant?.nom || ""}`}
+                      {fullName(inc.enfant)}
                     </div>
                   </div>
                   <span style={{
-                    background: gbgMap[gc], color: gcMap[gc],
+                    background: gravite.bg, color: gravite.color,
                     padding: "3px 9px", borderRadius: 20, fontSize: 11, fontWeight: 700,
-                    fontFamily: "Nunito,sans-serif", textTransform: "capitalize",
+                    fontFamily: "Nunito,sans-serif",
                   }}>
-                    {inc.gravite || "—"}
+                    {gravite.label}
                   </span>
                 </div>
               );
@@ -293,6 +257,9 @@ export default function DashEdu() {
                 {displayMessages.length}
               </span>
             </div>
+            {!loading && displayMessages.length === 0 && (
+              <p style={{ margin:0, padding:"16px", fontSize:13, color:T.text2 }}>Aucun message non lu.</p>
+            )}
             {displayMessages.map((msg, idx) => (
               <div key={msg.id || idx} onClick={() => navigate("/edu/messagerie")} style={{
                 display: "flex", gap: 10, alignItems: "center",
@@ -305,15 +272,15 @@ export default function DashEdu() {
                   display: "flex", alignItems: "center", justifyContent: "center",
                   fontSize: 11, fontWeight: 800, fontFamily: "Nunito,sans-serif", flexShrink: 0,
                 }}>
-                  {(msg.expediteur || msg.expediteur_nom || "?").split(" ").map(n => n[0]).join("").slice(0,2)}
+                  {initials(msg.expediteur)}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 13, fontWeight: 700, fontFamily: "Nunito,sans-serif",
                     overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {msg.sujet}
+                    {msg.sujet || msg.corps || "Pièce jointe"}
                   </div>
                   <div style={{ fontSize: 11, color: T.text2 }}>
-                    {msg.expediteur || msg.expediteur_nom}
+                    {fullName(msg.expediteur)}
                   </div>
                 </div>
                 <ChevronRight size={14} color={T.text3}/>
@@ -337,7 +304,7 @@ export default function DashEdu() {
             </div>
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 13, fontWeight: 800, color: T.amber, fontFamily: "Nunito,sans-serif" }}>
-                {displayStats.suivis} suivis en attente
+                {displayStats.nonPointes ? `${displayStats.nonPointes} enfant(s) sans présence` : "Saisir le suivi du jour"}
               </div>
               <div style={{ fontSize: 12, color: T.text2 }}>Appuyer pour saisir maintenant</div>
             </div>

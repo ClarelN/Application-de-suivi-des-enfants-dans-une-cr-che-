@@ -1,16 +1,28 @@
-# React + Vite
+# KidTrack — client web
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interface React (Vite) de l'application de suivi des enfants en crèche.
+Elle consomme l'API Laravel du dossier `BackEnd_GestionCreche`.
 
-Currently, two official plugins are available:
+```bash
+cp .env.example .env   # ajuster VITE_API_URL si besoin
+npm install
+npm run dev            # http://localhost:5173
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Script            | Rôle                                   |
+| ----------------- | -------------------------------------- |
+| `npm run dev`     | serveur de développement               |
+| `npm run build`   | build de production dans `dist/`       |
+| `npm run preview` | sert le build sur http://localhost:4173 |
+| `npm run lint`    | ESLint                                 |
 
-## React Compiler
+## Organisation
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- `src/router` : routes, chargées à la demande et protégées par rôle (`RequireSpace`)
+- `src/services` : client HTTP (`api.js`), session et authentification
+- `src/hooks` : `useApi` (lecture) et `useResource` (liste CRUD)
+- `src/components/ui` : états de chargement, d'erreur et de liste vide, panneaux, dialogues
+- `src/pages/{admin,educateur,parent}` : écrans de chaque espace
+- `src/utils/format.js` : libellés métier (statuts, gravité, repas, humeur) et formats (montants, dates)
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Une réponse 401 de l'API efface la session et renvoie vers `/login`.

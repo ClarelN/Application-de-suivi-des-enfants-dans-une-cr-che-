@@ -1,43 +1,20 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Shell from "../../components/layout/Shell";
 import { Plus, Edit2, Check, X, CreditCard } from "lucide-react";
 import { T } from "../../constants/theme";
-import api from "../../services/api";
-import toast from "react-hot-toast";
-
-const DEMO = [
-  { id:1, groupe:{ nom:"Les Poussins" }, montant_mensuel:"245.00", frais_inscription:"150.00", date_effet:"2025-01-01", actif:true  },
-  { id:2, groupe:{ nom:"Les Lutins"   }, montant_mensuel:"265.00", frais_inscription:"150.00", date_effet:"2025-01-01", actif:true  },
-  { id:3, groupe:{ nom:"Les Étoiles"  }, montant_mensuel:"285.00", frais_inscription:"150.00", date_effet:"2025-01-01", actif:true  },
-  { id:4, groupe:{ nom:"Les Poussins" }, montant_mensuel:"225.00", frais_inscription:"130.00", date_effet:"2024-01-01", actif:false },
-];
+import { useResource } from "../../hooks/useResource";
+import { AsyncContent } from "../../components/ui/States";
+import { formatMoney } from "../../utils/format";
 
 const EMPTY = { groupe_id:"", montant_mensuel:"", frais_inscription:"", date_effet:"", actif:true };
 
 export default function Tarifs() {
-  const [tarifs,   setTarifs]   = useState([]);
-  const [groupes,  setGroupes]  = useState([]);
+  const { items: tarifs, loading, error, reload, save } = useResource("/tarifs");
+  const { items: groupes } = useResource("/groupes");
   const [showForm, setShowForm] = useState(false);
   const [editing,  setEditing]  = useState(null);
   const [form,     setForm]     = useState(EMPTY);
   const [saving,   setSaving]   = useState(false);
-
-  useEffect(() => {
-    api.get("/tarifs")
-      .then(r => setTarifs(r.data?.data?.length ? r.data.data : DEMO))
-      .catch(() => setTarifs(DEMO));
-    api.get("/groupes")
-      .then(r => setGroupes(r.data?.data || [
-        { id:1, nom:"Les Poussins" },
-        { id:2, nom:"Les Lutins"   },
-        { id:3, nom:"Les Étoiles"  },
-      ]))
-      .catch(() => setGroupes([
-        { id:1, nom:"Les Poussins" },
-        { id:2, nom:"Les Lutins"   },
-        { id:3, nom:"Les Étoiles"  },
-      ]));
-  }, []);
 
   const openCreate = () => { setEditing(null); setForm(EMPTY); setShowForm(true); };
   const openEdit   = (t) => {
@@ -49,27 +26,12 @@ export default function Tarifs() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
-    try {
-      if (editing) {
-        await api.put(`/tarifs/${editing.id}`, form).catch(() => {});
-        setTarifs(prev => prev.map(t => t.id === editing.id ? { ...t, ...form } : t));
-        toast.success("Tarif modifié !");
-      } else {
-        const res = await api.post("/tarifs", form).catch(() => ({ data:{ data:{ id:Date.now(), ...form, groupe:{ nom:"Nouveau" } } } }));
-        setTarifs(prev => [...prev, res.data?.data]);
-        toast.success("Tarif créé !");
-      }
-      setShowForm(false);
-    } finally {
-      setSaving(false);
-    }
+    const saved = await save(editing?.id, form, editing ? "Tarif modifié" : "Tarif créé");
+    setSaving(false);
+    if (saved) setShowForm(false);
   };
 
-  const toggleActif = (t) => {
-    api.put(`/tarifs/${t.id}`, { actif:!t.actif }).catch(() => {});
-    setTarifs(prev => prev.map(x => x.id === t.id ? { ...x, actif:!x.actif } : x));
-    toast.success(t.actif ? "Tarif désactivé" : "Tarif activé");
-  };
+  const toggleActif = (t) => save(t.id, { actif: !t.actif }, t.actif ? "Tarif désactivé" : "Tarif activé");
 
   return (
     <Shell role="admin" title="Gestion des tarifs">
@@ -88,6 +50,7 @@ export default function Tarifs() {
         </div>
       </div>
 
+      <AsyncContent loading={loading} error={error} onRetry={reload}>
       <div style={{ background:T.surface, borderRadius:14, border:`1px solid ${T.border}`, overflow:"hidden" }}>
         <table style={{ width:"100%", borderCollapse:"collapse" }}>
           <thead>
@@ -106,10 +69,10 @@ export default function Tarifs() {
                   </span>
                 </td>
                 <td style={{ padding:"11px 14px", fontSize:14, fontWeight:800, color:T.teal }}>
-                  {parseFloat(t.montant_mensuel).toFixed(2)} €
+                  {formatMoney(t.montant_mensuel)}
                 </td>
                 <td style={{ padding:"11px 14px", fontSize:13, color:T.text2 }}>
-                  {parseFloat(t.frais_inscription).toFixed(2)} €
+                  {formatMoney(t.frais_inscription)}
                 </td>
                 <td style={{ padding:"11px 14px", fontSize:13, color:T.text2 }}>
                   {new Date(t.date_effet).toLocaleDateString("fr-FR")}
@@ -137,6 +100,7 @@ export default function Tarifs() {
           </tbody>
         </table>
       </div>
+      </AsyncContent>
 
       {/* Modal */}
       {showForm && (
@@ -152,7 +116,7 @@ export default function Tarifs() {
               </button>
             </div>
             <form onSubmit={handleSubmit}>
-              {[["Groupe","groupe_id","select"],["Montant mensuel (€) *","montant_mensuel","number"],["Frais d'inscription (€) *","frais_inscription","number"],["Date d'effet *","date_effet","date"]].map(([label, key, type]) => (
+              {[["Groupe","groupe_id","select"],["Montant mensuel *","montant_mensuel","number"],["Frais d'inscription *","frais_inscription","number"],["Date d'effet *","date_effet","date"]].map(([label, key, type]) => (
                 <div key={key} style={{ marginBottom:14 }}>
                   <label style={{ fontSize:11, fontWeight:700, color:T.text2, display:"block", marginBottom:5, textTransform:"uppercase", letterSpacing:"0.07em" }}>{label}</label>
                   {type === "select" ? (

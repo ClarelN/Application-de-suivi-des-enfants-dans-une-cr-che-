@@ -1,10 +1,11 @@
 import { Bell, Menu } from "lucide-react";
+import { getUser } from "../../services/session";
 import { T, ROLES } from "../../constants/theme";
 import { useEffect, useState } from "react";
 
 export default function Topbar({ title, role = "edu", onMenuClick }) {
   const R = ROLES[role];
-  const user = JSON.parse(localStorage.getItem("user") || "{}");
+  const user = getUser() ?? {};
   const initials = `${(user.prenom || "?")[0]}${(user.nom || "?")[0]}`;
   const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
 
