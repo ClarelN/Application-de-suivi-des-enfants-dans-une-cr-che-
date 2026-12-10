@@ -138,7 +138,7 @@ class MessageApiController extends Controller
         $request->validate([
             'destinataire_id' => 'required|exists:utilisateurs,id',
             'sujet'           => 'nullable|string|max:255',
-            'corps'           => 'nullable|string',
+            'corps'           => 'required_without:fichier|nullable|string|max:5000',
             'fichier'         => 'nullable|file|max:51200',
         ]);
 

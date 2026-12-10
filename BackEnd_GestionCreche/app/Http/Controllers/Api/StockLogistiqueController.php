@@ -23,14 +23,14 @@ class StockLogistiqueController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'produit'           => 'required|string|max:255',
             'quantite_actuelle' => 'required|numeric|min:0',
             'unite'             => 'required|string|max:50',
             'seuil_alerte'      => 'required|numeric|min:0',
         ]);
 
-        $stock = StockLogistique::create($request->all());
+        $stock = StockLogistique::create($validated);
 
         return (new StockLogistiqueResource($stock))
             ->additional(['message' => 'Produit ajouté au stock.'])
@@ -44,14 +44,14 @@ class StockLogistiqueController extends Controller
 
     public function update(Request $request, StockLogistique $stockLogistique)
     {
-        $request->validate([
+        $validated = $request->validate([
             'produit'           => 'sometimes|string|max:255',
             'quantite_actuelle' => 'sometimes|numeric|min:0',
             'unite'             => 'sometimes|string|max:50',
             'seuil_alerte'      => 'sometimes|numeric|min:0',
         ]);
 
-        $stockLogistique->update($request->all());
+        $stockLogistique->update($validated);
 
         return new StockLogistiqueResource($stockLogistique);
     }

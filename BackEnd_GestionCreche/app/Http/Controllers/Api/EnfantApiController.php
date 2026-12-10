@@ -9,27 +9,40 @@ use Illuminate\Http\Request;
 
 class EnfantApiController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $enfants = Enfant::with('groupe', 'personnesAutorisees')->paginate(10);
+        $request->validate([
+            'per_page'  => 'nullable|integer|between:1,200',
+            'groupe_id' => 'nullable|integer',
+        ]);
+
+        $enfants = Enfant::with('groupe', 'personnesAutorisees')
+            ->when($request->groupe_id, fn ($q, $groupeId) => $q->where('groupe_id', $groupeId))
+            // Un éducateur ne voit que les enfants de ses groupes.
+            ->when($request->user()->role === 'educateur', fn ($q) => $q
+                ->whereIn('groupe_id', $request->user()->groupes()->pluck('groupes.id')))
+            ->orderBy('nom')
+            ->orderBy('prenom')
+            ->paginate($request->integer('per_page', 100));
+
         return EnfantResource::collection($enfants);
     }
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'nom'            => 'required|string|max:255',
             'prenom'         => 'required|string|max:255',
-            'date_naissance' => 'required|date',
+            'date_naissance' => 'required|date|before_or_equal:today',
             'sexe'           => 'required|in:M,F',
             'groupe_id'      => 'nullable|exists:groupes,id',
             'allergie'       => 'nullable|string',
             'obs_medicale'   => 'nullable|string',
         ]);
 
-        $enfant = Enfant::create($request->all());
+        $enfant = Enfant::create($validated);
 
-        return new EnfantResource($enfant);
+        return (new EnfantResource($enfant->load('groupe')))->response()->setStatusCode(201);
     }
 
     public function show(Enfant $enfant)
@@ -40,19 +53,20 @@ class EnfantApiController extends Controller
 
     public function update(Request $request, Enfant $enfant)
     {
-        $request->validate([
+        $validated = $request->validate([
             'nom'            => 'sometimes|string|max:255',
             'prenom'         => 'sometimes|string|max:255',
-            'date_naissance' => 'sometimes|date',
+            'date_naissance' => 'sometimes|date|before_or_equal:today',
             'sexe'           => 'sometimes|in:M,F',
             'groupe_id'      => 'nullable|exists:groupes,id',
             'allergie'       => 'nullable|string',
             'obs_medicale'   => 'nullable|string',
+            'statut'         => 'sometimes|in:actif,inactif,archive',
         ]);
 
-        $enfant->update($request->all());
+        $enfant->update($validated);
 
-        return new EnfantResource($enfant);
+        return new EnfantResource($enfant->load('groupe'));
     }
 
     public function destroy(Enfant $enfant)

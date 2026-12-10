@@ -14,6 +14,7 @@ class FactureResource extends JsonResource
             'mois'        => $this->mois,
             'annee'       => $this->annee,
             'montant_du'  => $this->montant_du,
+            'montant_paye' => $this->whenLoaded('paiements', fn () => round((float) $this->paiements->sum('montant'), 2)),
             'statut'      => $this->statut,
             'pdf_chemin'  => $this->pdf_chemin,
             'enfant'      => $this->whenLoaded('enfant', fn() => [

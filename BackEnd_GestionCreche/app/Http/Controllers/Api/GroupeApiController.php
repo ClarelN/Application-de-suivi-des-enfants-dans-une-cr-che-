@@ -11,13 +11,13 @@ class GroupeApiController extends Controller
 {
     public function index()
     {
-        $groupes = Groupe::withCount('enfants')->paginate(10);
+        $groupes = Groupe::withCount('enfants')->orderBy('age_min_mois')->paginate(100);
         return GroupeResource::collection($groupes);
     }
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'nom'          => 'required|string|max:255',
             'age_min_mois' => 'required|integer|min:0',
             'age_max_mois' => 'required|integer|gt:age_min_mois',
@@ -25,8 +25,9 @@ class GroupeApiController extends Controller
             'couleur'      => 'nullable|string|max:7',
         ]);
 
-        $groupe = Groupe::create($request->all());
-        return new GroupeResource($groupe);
+        $groupe = Groupe::create($validated);
+
+        return (new GroupeResource($groupe->loadCount('enfants')))->response()->setStatusCode(201);
     }
 
     public function show(Groupe $groupe)
@@ -37,7 +38,7 @@ class GroupeApiController extends Controller
 
     public function update(Request $request, Groupe $groupe)
     {
-        $request->validate([
+        $validated = $request->validate([
             'nom'          => 'sometimes|string|max:255',
             'age_min_mois' => 'sometimes|integer|min:0',
             'age_max_mois' => 'sometimes|integer|gt:age_min_mois',
@@ -45,8 +46,9 @@ class GroupeApiController extends Controller
             'couleur'      => 'nullable|string|max:7',
         ]);
 
-        $groupe->update($request->all());
-        return new GroupeResource($groupe);
+        $groupe->update($validated);
+
+        return new GroupeResource($groupe->loadCount('enfants'));
     }
 
     public function destroy(Groupe $groupe)

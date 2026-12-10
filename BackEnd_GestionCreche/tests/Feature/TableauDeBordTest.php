@@ -22,7 +22,9 @@ class TableauDeBordTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.enfants', 1)
             ->assertJsonPath('data.presents', 1)
-            ->assertJsonPath('data.factures_impayees', 0);
+            ->assertJsonPath('data.factures_impayees', 0)
+            ->assertJsonPath('data.groupes.0.presents', 1)
+            ->assertJsonPath('data.groupes.0.total', 1);
     }
 
     public function test_rapport_csv_des_enfants(): void

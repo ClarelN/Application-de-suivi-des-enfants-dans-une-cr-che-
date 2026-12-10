@@ -12,14 +12,14 @@ class AnnonceApiController extends Controller
 {
     public function index()
     {
-        $annonces = Annonce::with('auteur')->latest()->paginate(10);
+        $annonces = Annonce::with('auteur')->latest()->paginate(50);
 
         return AnnonceResource::collection($annonces);
     }
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'titre'     => 'required|string|max:255',
             'corps'     => 'required|string',
             'cible'     => 'required|in:tous,parents,educateurs',
@@ -27,11 +27,11 @@ class AnnonceApiController extends Controller
         ]);
 
         $annonce = Annonce::create([
-            ...$request->all(),
+            ...$validated,
             'user_id' => Auth::id(),
         ]);
 
-        return (new AnnonceResource($annonce))
+        return (new AnnonceResource($annonce->load('auteur')))
             ->additional(['message' => 'Annonce publiée.'])
             ->response()->setStatusCode(201);
     }
@@ -43,14 +43,14 @@ class AnnonceApiController extends Controller
 
     public function update(Request $request, Annonce $annonce)
     {
-        $request->validate([
+        $validated = $request->validate([
             'titre'     => 'sometimes|string|max:255',
             'corps'     => 'sometimes|string',
             'cible'     => 'sometimes|in:tous,parents,educateurs',
             'expire_le' => 'nullable|date',
         ]);
 
-        $annonce->update($request->all());
+        $annonce->update($validated);
 
         return new AnnonceResource($annonce->load('auteur'));
     }

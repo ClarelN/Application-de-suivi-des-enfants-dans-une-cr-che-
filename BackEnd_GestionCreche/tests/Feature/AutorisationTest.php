@@ -89,4 +89,19 @@ class AutorisationTest extends TestCase
         $this->postJson('/api/login', ['email' => 'cible@example.com', 'password' => 'faux'])
             ->assertStatus(429);
     }
+
+    public function test_un_educateur_ne_voit_que_les_enfants_de_ses_groupes(): void
+    {
+        $educateur = Utilisateur::factory()->educateur()->create();
+        $sonEnfant = Enfant::factory()->create();
+        $educateur->groupes()->attach($sonEnfant->groupe_id);
+        Enfant::factory()->create();
+
+        $this->actingAs($educateur, 'sanctum');
+
+        $this->getJson('/api/enfants')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $sonEnfant->id);
+    }
 }

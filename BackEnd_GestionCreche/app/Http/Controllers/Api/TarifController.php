@@ -11,13 +11,13 @@ class TarifController extends Controller
 {
     public function index()
     {
-        $tarifs = Tarif::with('groupe')->latest()->paginate(50);
+        $tarifs = Tarif::with('groupe')->latest('date_effet')->paginate(100);
         return TarifResource::collection($tarifs);
     }
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'groupe_id'         => 'required|exists:groupes,id',
             'montant_mensuel'   => 'required|numeric|min:0',
             'frais_inscription' => 'required|numeric|min:0',
@@ -25,14 +25,14 @@ class TarifController extends Controller
             'actif'             => 'boolean',
         ]);
 
-        $tarif = Tarif::create($request->all());
+        $tarif = Tarif::create($validated);
 
         return (new TarifResource($tarif->load('groupe')))->response()->setStatusCode(201);
     }
 
     public function update(Request $request, Tarif $tarif)
     {
-        $request->validate([
+        $validated = $request->validate([
             'groupe_id'         => 'sometimes|exists:groupes,id',
             'montant_mensuel'   => 'sometimes|numeric|min:0',
             'frais_inscription' => 'sometimes|numeric|min:0',
@@ -40,7 +40,7 @@ class TarifController extends Controller
             'actif'             => 'boolean',
         ]);
 
-        $tarif->update($request->all());
+        $tarif->update($validated);
 
         return new TarifResource($tarif->load('groupe'));
     }

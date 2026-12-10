@@ -73,6 +73,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('presences/rapport-journalier', [AttendanceApiController::class, 'dailyReport'])
             ->name('api.presences.rapport');
+        Route::post('presences/batch', [AttendanceApiController::class, 'storeBatch'])
+            ->name('api.presences.batch');
         Route::apiResource('presences', AttendanceApiController::class)
             ->parameters(['presences' => 'attendance']);
 

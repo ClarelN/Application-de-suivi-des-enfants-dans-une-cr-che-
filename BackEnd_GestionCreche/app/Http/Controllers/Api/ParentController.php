@@ -68,7 +68,7 @@ class ParentController extends Controller
     {
         $enfantIds = Auth::user()->enfants()->pluck('enfants.id');
 
-        $facture = \App\Models\Facture::with('enfant')
+        $facture = \App\Models\Facture::with(['enfant', 'paiements'])
             ->whereIn('enfant_id', $enfantIds)
             ->where('statut', '!=', 'regle')
             ->orderBy('annee')
@@ -83,7 +83,7 @@ class ParentController extends Controller
     {
         $enfantIds = Auth::user()->enfants()->pluck('enfants.id');
 
-        $factures = \App\Models\Facture::with('enfant')
+        $factures = \App\Models\Facture::with(['enfant', 'paiements'])
             ->whereIn('enfant_id', $enfantIds)
             ->latest()
             ->paginate(20);

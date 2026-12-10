@@ -18,7 +18,7 @@ class UtilisateurApiController extends Controller
         $utilisateurs = Utilisateur::query()
             ->when($request->role, fn ($q, $role) => $q->where('role', $role))
             ->orderBy('nom')
-            ->paginate(50);
+            ->paginate(min((int) $request->integer('per_page', 100), 200));
 
         return UtilisateurResource::collection($utilisateurs);
     }

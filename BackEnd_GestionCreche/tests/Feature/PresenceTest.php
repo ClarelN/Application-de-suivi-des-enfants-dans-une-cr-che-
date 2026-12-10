@@ -86,4 +86,32 @@ class PresenceTest extends TestCase
     {
         $this->getJson('/api/presences')->assertStatus(401);
     }
+
+    public function test_store_batch_enregistre_tout_le_groupe(): void
+    {
+        $this->auth();
+        $enfants = Enfant::factory()->count(3)->create();
+
+        $this->postJson('/api/presences/batch', [
+            'date'      => now()->toDateString(),
+            'presences' => $enfants->map(fn ($e, $i) => [
+                'enfant_id' => $e->id,
+                'status'    => ['present', 'retard', 'absent'][$i],
+            ])->all(),
+        ])->assertOk()->assertJsonCount(3, 'data');
+
+        $this->assertDatabaseCount('attendances', 3);
+        $this->assertDatabaseHas('attendances', ['enfant_id' => $enfants[2]->id, 'status' => 'absent']);
+    }
+
+    public function test_store_batch_refuse_une_date_future(): void
+    {
+        $this->auth();
+        $enfant = Enfant::factory()->create();
+
+        $this->postJson('/api/presences/batch', [
+            'date'      => now()->addDay()->toDateString(),
+            'presences' => [['enfant_id' => $enfant->id, 'status' => 'present']],
+        ])->assertUnprocessable();
+    }
 }

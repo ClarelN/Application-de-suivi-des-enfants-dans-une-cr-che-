@@ -14,7 +14,7 @@ class AnnonceResource extends JsonResource
             'titre'     => $this->titre,
             'corps'     => $this->corps,
             'cible'     => $this->cible,
-            'expire_le' => $this->expire_le?->format('d/m/Y H:i'),
+            'expire_le' => $this->expire_le?->toDateString(),
             'auteur'    => new UtilisateurResource($this->whenLoaded('auteur')),
             'publie_le' => $this->created_at?->format('d/m/Y'),
         ];

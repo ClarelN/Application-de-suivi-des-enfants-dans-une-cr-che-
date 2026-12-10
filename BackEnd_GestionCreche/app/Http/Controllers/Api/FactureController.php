@@ -14,7 +14,7 @@ class FactureController extends Controller
     {
         $request->validate(['statut' => 'nullable|in:en_attente,partiellement_regle,regle,impaye']);
 
-        $factures = Facture::with('enfant')
+        $factures = Facture::with(['enfant', 'paiements'])
             ->when($request->statut === 'impaye', fn ($q) => $q->where('statut', '!=', 'regle'))
             ->when($request->statut && $request->statut !== 'impaye', fn ($q) => $q->where('statut', $request->statut))
             ->latest()
@@ -26,8 +26,10 @@ class FactureController extends Controller
     {
         abort_if($facture->statut === 'regle', 422, 'Cette facture est déjà réglée.');
 
+        $reste = round((float) $facture->montant_du - (float) $facture->paiements()->sum('montant'), 2);
+
         $request->validate([
-            'montant' => 'required|numeric|min:0.01',
+            'montant' => "required|numeric|min:0.01|max:{$reste}",
             'mode'    => 'required|in:especes,virement,cheque,carte',
             'note'    => 'nullable|string',
         ]);
@@ -49,7 +51,7 @@ class FactureController extends Controller
 
         return response()->json([
             'message' => 'Paiement enregistré.',
-            'data'    => new FactureResource($facture->fresh()->load('enfant')),
+            'data'    => new FactureResource($facture->fresh()->load(['enfant', 'paiements'])),
         ]);
     }
 }

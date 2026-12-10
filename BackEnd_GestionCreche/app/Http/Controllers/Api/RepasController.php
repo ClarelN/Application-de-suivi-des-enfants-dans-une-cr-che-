@@ -20,14 +20,14 @@ class RepasController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'nom_repas'   => 'required|string|max:255',
             'description' => 'nullable|string',
             'date'        => 'required|date',
             'heure'       => 'required|date_format:H:i',
         ]);
 
-        $repas = Repas::create($request->all());
+        $repas = Repas::create($validated);
 
         return (new RepasResource($repas))
             ->additional(['message' => 'Repas créé avec succès.'])
@@ -41,14 +41,14 @@ class RepasController extends Controller
 
     public function update(Request $request, Repas $repas)
     {
-        $request->validate([
+        $validated = $request->validate([
             'nom_repas'   => 'sometimes|string|max:255',
             'description' => 'nullable|string',
             'date'        => 'sometimes|date',
             'heure'       => 'sometimes|date_format:H:i',
         ]);
 
-        $repas->update($request->all());
+        $repas->update($validated);
 
         return new RepasResource($repas);
     }
