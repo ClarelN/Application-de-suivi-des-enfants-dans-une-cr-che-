@@ -5,11 +5,11 @@ import Shell from "../../components/layout/Shell";
 import { AsyncContent } from "../../components/ui/States";
 import { useApi } from "../../hooks/useApi";
 import api, { apiErrorMessage, listFrom } from "../../services/api";
-import { PRESENCE_STATUT, fullName, initials, todayISO } from "../../utils/format";
+import { PRESENCE_STATUT, fullName, initials, todayISO, capitalize } from "../../utils/format";
 import { T } from "../../constants/theme";
 
 const CHOICES = [
-  ["present", "P", T.teal],
+  ["present", "P", T.sapin],
   ["retard", "R", T.amber],
   ["absent", "A", T.danger],
 ];
@@ -64,25 +64,25 @@ export default function Presences({ role = "edu" }) {
 
   const loading = enfants.loading || appel.loading;
   const error = enfants.error || appel.error;
-  const dateLabel = new Date(`${date}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const dateLabel = capitalize(new Date(`${date}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }));
 
   return (
     <Shell role={role} title="Présences">
       <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginBottom: 18 }}>
         <label htmlFor="presence-date" style={{ fontSize: 13, fontWeight: 700 }}>Jour de l'appel</label>
         <input id="presence-date" type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value || todayISO())}
-          style={{ padding: "8px 12px", borderRadius: 10, border: `1.5px solid ${T.border}`, fontSize: 13 }} />
-        <span style={{ fontSize: 13, color: T.text2, textTransform: "capitalize" }}>{dateLabel}</span>
+          style={{ padding: "8px 12px", borderRadius:6, border: `1.5px solid ${T.border}`, fontSize: 13 }} />
+        <span style={{ fontSize: 13, color: T.text2 }}>{dateLabel}</span>
       </div>
 
       <div className="pres-stats">
         {[
-          [CheckSquare, "present", "Présents", T.teal, T.tealLight],
+          [CheckSquare, "present", "Présents", T.sapin, T.sapinLight],
           [Clock, "retard", "En retard", T.amber, T.amberLight],
           [X, "absent", "Absents", T.danger, T.dangerLight],
           [HelpCircle, "non_renseigne", "Non pointés", T.text2, T.bg],
         ].map(([Icon, key, label, color, bg]) => (
-          <div key={key} style={{ background: bg, borderRadius: 14, padding: "14px 16px", display: "flex", alignItems: "center", gap: 12 }}>
+          <div key={key} style={{ background: bg, borderRadius:8, padding: "14px 16px", display: "flex", alignItems: "center", gap: 12 }}>
             <Icon size={20} color={color} aria-hidden="true" />
             <div>
               <div style={{ fontSize: 22, fontWeight: 900, color }}>{loading ? "–" : counts[key] ?? 0}</div>
@@ -92,7 +92,7 @@ export default function Presences({ role = "edu" }) {
         ))}
       </div>
 
-      <section style={{ background: T.surface, borderRadius: 14, border: `1px solid ${T.border}`, overflow: "hidden" }}>
+      <section style={{ background: T.surface, borderRadius:8, border: `1px solid ${T.border}`, overflow: "hidden" }}>
         <header style={{ padding: "14px 16px", borderBottom: `1px solid ${T.border}`, display: "flex",
           justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
           <h2 style={{ fontSize: 14, fontWeight: 800 }}>
@@ -101,12 +101,12 @@ export default function Presences({ role = "edu" }) {
           </h2>
           <div style={{ display: "flex", gap: 8 }}>
             <button type="button" onClick={toutPresent} disabled={!enfants.data.length}
-              style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", background: T.tealLight, color: T.tealDark,
-                border: "none", borderRadius: 10, fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
+              style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", background: T.sapinLight, color: T.sapinDark,
+                border: "none", borderRadius:6, fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
               <Check size={13} aria-hidden="true" /> Compléter en présent
             </button>
             <button type="button" onClick={handleSave} disabled={saving || !dirty}
-              style={{ padding: "8px 16px", background: T.teal, color: "#fff", border: "none", borderRadius: 10, fontWeight: 700,
+              style={{ padding: "8px 16px", background: T.sapin, color: "#fff", border: "none", borderRadius:6, fontWeight: 700,
                 fontSize: 12, cursor: saving ? "wait" : "pointer", opacity: saving || !dirty ? 0.6 : 1 }}>
               {saving ? "Enregistrement…" : "Enregistrer l'appel"}
             </button>

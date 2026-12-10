@@ -22,24 +22,24 @@ export default function Factures() {
 
       {/* Résumé */}
       <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(220px, 1fr))", gap:14, marginBottom:20 }}>
-        <div style={{ background:T.dangerLight, borderRadius:14, padding:18, border:`1px solid ${T.danger}25` }}>
+        <div style={{ background:T.dangerLight, borderRadius:8, padding:18, border:`1px solid ${T.danger}25` }}>
           <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:6 }}>
             <CreditCard size={16} color={T.danger}/>
             <span style={{ fontSize:12, fontWeight:700, color:T.danger }}>Montant restant dû</span>
           </div>
-          <div style={{ fontSize:28, fontWeight:900, fontFamily:"Nunito,sans-serif", color:T.text1 }}>
+          <div style={{ fontSize:28, fontWeight:900, fontFamily:"var(--font-ui)", color:T.text1 }}>
             {formatMoney(totalDu)}
           </div>
           <div style={{ fontSize:12, color:T.text2 }}>
             {ouvertes.length === 0 ? "Aucune facture en attente" : `${ouvertes.length} facture${ouvertes.length > 1 ? "s" : ""} à régler`}
           </div>
         </div>
-        <div style={{ background:T.tealLight, borderRadius:14, padding:18, border:`1px solid ${T.teal}25` }}>
+        <div style={{ background:T.sapinLight, borderRadius:8, padding:18, border:`1px solid ${T.sapin}25` }}>
           <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:6 }}>
-            <Check size={16} color={T.teal}/>
-            <span style={{ fontSize:12, fontWeight:700, color:T.tealDark }}>Factures réglées</span>
+            <Check size={16} color={T.sapin}/>
+            <span style={{ fontSize:12, fontWeight:700, color:T.sapinDark }}>Factures réglées</span>
           </div>
-          <div style={{ fontSize:28, fontWeight:900, fontFamily:"Nunito,sans-serif", color:T.text1 }}>
+          <div style={{ fontSize:28, fontWeight:900, fontFamily:"var(--font-ui)", color:T.text1 }}>
             {regleesCetteAnnee}
           </div>
           <div style={{ fontSize:12, color:T.text2 }}>en {anneeCourante}</div>
@@ -47,8 +47,8 @@ export default function Factures() {
       </div>
 
       {/* Liste */}
-      <div style={{ background:T.surface, borderRadius:14, border:`1px solid ${T.border}`, overflow:"hidden" }}>
-        <div style={{ padding:"14px 18px", borderBottom:`1px solid ${T.border}`, fontSize:14, fontWeight:800, fontFamily:"Nunito,sans-serif" }}>
+      <div style={{ background:T.surface, borderRadius:8, border:`1px solid ${T.border}`, overflow:"hidden" }}>
+        <div style={{ padding:"14px 18px", borderBottom:`1px solid ${T.border}`, fontSize:14, fontWeight:800, fontFamily:"var(--font-ui)" }}>
           Historique des factures
         </div>
         <AsyncContent loading={loading} error={error} onRetry={reload}
@@ -59,19 +59,19 @@ export default function Factures() {
             const pdf = storageUrl(f.pdf_chemin);
             return (
               <div key={f.id} style={{ display:"flex", alignItems:"center", gap:14, padding:"14px 18px", borderBottom:`1px solid ${T.border}`, flexWrap:"wrap" }}>
-                <div style={{ width:44, height:44, borderRadius:12, background:statut.bg, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+                <div style={{ width:44, height:44, borderRadius:6, background:statut.bg, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
                   {reglee ? <Check size={20} color={statut.color}/> : <Clock size={20} color={statut.color}/>}
                 </div>
 
                 <div style={{ flex:1, minWidth:140 }}>
-                  <div style={{ fontSize:14, fontWeight:800, fontFamily:"Nunito,sans-serif", textTransform:"capitalize" }}>
+                  <div style={{ fontSize:14, fontWeight:800, fontFamily:"var(--font-ui)" }}>
                     {periodLabel(f.mois, f.annee)}
                   </div>
                   <div style={{ fontSize:12, color:T.text2 }}>{fullName(f.enfant)}</div>
                 </div>
 
                 <div style={{ textAlign:"right" }}>
-                  <div style={{ fontSize:16, fontWeight:900, fontFamily:"Nunito,sans-serif", color:statut.color }}>
+                  <div style={{ fontSize:16, fontWeight:900, fontFamily:"var(--font-ui)", color:statut.color }}>
                     {formatMoney(f.montant_du)}
                   </div>
                   {f.statut === "partiellement_regle" && (
@@ -85,8 +85,8 @@ export default function Factures() {
                 {pdf ? (
                   <a href={pdf} target="_blank" rel="noreferrer" style={{
                     padding:"8px 12px", background:T.bg, border:`1px solid ${T.border}`,
-                    borderRadius:9, display:"flex", alignItems:"center", gap:5, textDecoration:"none",
-                    color:T.text2, fontFamily:"Nunito,sans-serif", fontWeight:700, fontSize:12,
+                    borderRadius:6, display:"flex", alignItems:"center", gap:5, textDecoration:"none",
+                    color:T.text2, fontFamily:"var(--font-ui)", fontWeight:700, fontSize:12,
                   }}>
                     <Download size={13}/> PDF
                   </a>

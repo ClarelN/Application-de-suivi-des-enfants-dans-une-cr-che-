@@ -1,20 +1,81 @@
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Nunito+Sans:wght@400;600;700&display=swap');
+/* Polices servies localement (pas d'appel à un CDN tiers). */
+:root {
+  --font-main: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-ui: var(--font-main);
+  --font-cursive: "Playwrite FR Moderne", "Segoe Script", cursive;
+
+  --papier: #F3F5F2;
+  --encre: #2B3A67;
+  --encre-fonce: #1E2B4D;
+  --encre-clair: #E7EAF3;
+  --sapin: #1F7A5A;
+  --sapin-fonce: #135740;
+  --ciel: #2D6FB7;
+  --ciel-clair: #E3EDF8;
+  --ciel-fonce: #1C4E86;
+  --groseille: #C3343A;
+  --groseille-clair: #FBE8E8;
+  --marge: #E0565B;
+  --ligne: #D8DEE5;
+  --texte-2: #56607A;
+
+  color-scheme: light;
+}
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
-  font-family: 'Nunito Sans', sans-serif;
-  background: #F8F8F6;
-  color: #1A1A1A;
+  font-family: var(--font-main);
+  font-size: 15px;
+  line-height: 1.5;
+  background: var(--papier);
+  color: var(--encre-fonce);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
 }
 
-button, input, select, textarea {
-  font-family: inherit;
+h1, h2, h3 { font-weight: 800; letter-spacing: -0.01em; }
+
+button, input, select, textarea { font-family: inherit; color: inherit; }
+
+.brand { display: inline-flex; align-items: center; gap: 0.45em; color: var(--encre-fonce); }
+.brand-name { font-weight: 800; letter-spacing: -0.02em; }
+
+/*
+ * Signature visuelle : la page de cahier d'écolier français
+ * (réglure Seyès, marge rouge) et l'écriture cursive d'école,
+ * réservées à ce qui vient du cahier de liaison : prénoms et mots du jour.
+ */
+.cahier {
+  --pas: 32px;
+  background-color: #fff;
+  background-image:
+    linear-gradient(90deg, transparent 52px, var(--marge) 52px, var(--marge) 54px, transparent 54px),
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--pas) - 1px), rgba(45, 111, 183, 0.32) calc(var(--pas) - 1px) var(--pas)),
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--pas) / 4 - 1px), rgba(45, 111, 183, 0.1) calc(var(--pas) / 4 - 1px) calc(var(--pas) / 4));
+  background-position: 0 0, 0 14px, 0 14px;
 }
+.cursive { font-family: var(--font-cursive); font-weight: 400; letter-spacing: 0; }
+
+/* Bandeau d'accueil des tableaux de bord : une page de cahier. */
+.bandeau {
+  position: relative;
+  border: 1px solid var(--ligne);
+  border-radius: 4px;
+  padding: 18px 24px 18px 76px !important;
+  color: var(--encre-fonce) !important;
+
+}
+.bandeau .cursive { font-size: 1.6rem; font-weight: 400; line-height: 1.6; color: var(--encre-fonce); }
+@media (max-width: 640px) {
+  .bandeau { padding-left: 64px !important; }
+  .bandeau .cursive { font-size: 1.3rem; }
+}
+
 @keyframes spin { to { transform: rotate(360deg); } }
 .spin { animation: spin 0.9s linear infinite; }
 
-:focus-visible { outline: 2px solid #534AB7; outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--ciel); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   .spin { animation-duration: 2.5s; }
@@ -29,14 +90,12 @@ button, input, select, textarea {
 .admin-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
 .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
 .admin-right { display: flex; flex-direction: column; gap: 16px; }
-.stat-card { transition: box-shadow 0.15s; }
-.stat-card:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); }
 @media (max-width: 900px) {
   .admin-stats { grid-template-columns: 1fr 1fr; }
   .admin-grid { grid-template-columns: 1fr; }
 }
 
-dialog::backdrop { background: rgba(26, 26, 26, 0.45); }
+dialog::backdrop { background: rgba(30, 43, 77, 0.45); }
 
 .fact-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
 @media (max-width: 600px) { .fact-stats { grid-template-columns: 1fr; } }
@@ -47,16 +106,16 @@ dialog::backdrop { background: rgba(26, 26, 26, 0.45); }
 }
 
 .pres-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
-.pres-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #E0DED6; }
-.pres-btn { min-width: 38px; padding: 7px 12px; border-radius: 9px; border: none; font-weight: 700; font-size: 13px; cursor: pointer; }
+.pres-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--ligne); }
+.pres-btn { min-width: 38px; padding: 7px 12px; border-radius: 999px; border: none; font-weight: 700; font-size: 13px; cursor: pointer; }
 @media (max-width: 700px) { .pres-stats { grid-template-columns: 1fr 1fr; } }
 
 .msg-layout {
   display: grid; grid-template-columns: 300px 1fr; background: #fff;
-  border: 1px solid #E0DED6; border-radius: 16px; overflow: hidden;
+  border: 1px solid var(--ligne); border-radius: 8px; overflow: hidden;
   height: calc(100vh - 140px); min-height: 480px;
 }
-.msg-list { border-right: 1px solid #E0DED6; display: flex; flex-direction: column; min-height: 0; }
+.msg-list { border-right: 1px solid var(--ligne); display: flex; flex-direction: column; min-height: 0; }
 .msg-thread { display: flex; flex-direction: column; min-height: 0; }
 .msg-back { display: none !important; }
 @media (max-width: 700px) {

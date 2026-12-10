@@ -17,7 +17,7 @@ const SEXES = [["M", "Masculin"], ["F", "Féminin"]];
 const STATUTS = [["actif", "Actif"], ["inactif", "Inactif"], ["archive", "Archivé"]];
 
 const inputStyle = (hasError) => ({
-  width: "100%", padding: "10px 12px", borderRadius: 10,
+  width: "100%", padding: "10px 12px", borderRadius:6,
   border: `1.5px solid ${hasError ? T.danger : T.border}`,
   fontSize: 14, color: T.text1, background: T.surface,
 });
@@ -48,9 +48,9 @@ function Choice({ legend, options, value, onChange }) {
           const active = value === val;
           return (
             <button key={val} type="button" aria-pressed={active} onClick={() => onChange(val)}
-              style={{ flex: 1, padding: 10, borderRadius: 10, cursor: "pointer", fontSize: 13, fontWeight: 700,
-                border: `2px solid ${active ? T.purple : T.border}`,
-                background: active ? T.purpleLight : T.surface, color: active ? T.purple : T.text2 }}>
+              style={{ flex: 1, padding: 10, borderRadius:6, cursor: "pointer", fontSize: 13, fontWeight: 700,
+                border: `2px solid ${active ? T.encre : T.border}`,
+                background: active ? T.encreLight : T.surface, color: active ? T.encre : T.text2 }}>
               {label}
             </button>
           );
@@ -153,8 +153,8 @@ export default function AdminFormulaireEnfant() {
       </button>
 
       <form onSubmit={handleSubmit} noValidate style={{ maxWidth: 720 }}>
-        <div style={{ background: T.surface, borderRadius: 16, border: `1px solid ${T.border}`, overflow: "hidden" }}>
-          <div style={{ background: `linear-gradient(135deg, ${T.purple}, ${T.purpleDark})`, padding: "18px 24px" }}>
+        <div style={{ background: T.surface, borderRadius:8, border: `1px solid ${T.border}`, overflow: "hidden" }}>
+          <div style={{ background:T.encre, padding: "18px 24px" }}>
             <h2 style={{ fontSize: 16, fontWeight: 800, color: "#fff" }}>
               {isEdit ? `Fiche de ${form.prenom || "l'enfant"}` : "Nouvelle inscription"}
             </h2>
@@ -162,7 +162,7 @@ export default function AdminFormulaireEnfant() {
           </div>
 
           <div style={{ padding: 24 }}>
-            <h3 style={sectionTitle(T.purple)}>Informations personnelles</h3>
+            <h3 style={sectionTitle(T.encre)}>Informations personnelles</h3>
 
             <div className="form-grid">
               <Field id="enfant-nom" label="Nom" required error={errors.nom}>
@@ -218,12 +218,12 @@ export default function AdminFormulaireEnfant() {
             <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", paddingTop: 16, borderTop: `1px solid ${T.border}`, marginTop: 8 }}>
               <button type="button" onClick={() => navigate("/admin/enfants")}
                 style={{ padding: "10px 20px", background: T.bg, color: T.text2, border: `1.5px solid ${T.border}`,
-                  borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
+                  borderRadius:6, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
                 Annuler
               </button>
               <button type="submit" disabled={saving}
-                style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 28px", background: T.purple, color: "#fff",
-                  border: "none", borderRadius: 10, fontWeight: 800, fontSize: 14,
+                style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 28px", background: T.encre, color: "#fff",
+                  border: "none", borderRadius:6, fontWeight: 800, fontSize: 14,
                   cursor: saving ? "wait" : "pointer", opacity: saving ? 0.75 : 1 }}>
                 <Check size={15} aria-hidden="true" />
                 {saving ? "Enregistrement…" : isEdit ? "Enregistrer" : "Inscrire l'enfant"}

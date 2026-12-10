@@ -36,11 +36,11 @@ function Avatar({ person, color }) {
 function Attachment({ message, mine }) {
   if (!message.fichier_url) return null;
   if (message.fichier_type === "image") {
-    return <img src={message.fichier_url} alt={message.fichier_nom ?? "Image jointe"} style={{ maxWidth: 240, borderRadius: 10, marginTop: 6, display: "block" }} />;
+    return <img src={message.fichier_url} alt={message.fichier_nom ?? "Image jointe"} style={{ maxWidth: 240, borderRadius:6, marginTop: 6, display: "block" }} />;
   }
   return (
     <a href={message.fichier_url} target="_blank" rel="noreferrer"
-      style={{ display: "inline-flex", alignItems: "center", gap: 4, marginTop: 6, fontSize: 12, fontWeight: 700, color: mine ? "#fff" : T.tealDark }}>
+      style={{ display: "inline-flex", alignItems: "center", gap: 4, marginTop: 6, fontSize: 12, fontWeight: 700, color: mine ? "#fff" : T.sapinDark }}>
       <Paperclip size={12} aria-hidden="true" /> {message.fichier_nom ?? "Pièce jointe"}
     </a>
   );
@@ -120,10 +120,10 @@ function Thread({ contact, me, accent, onSent }) {
           <textarea id="msg-text" rows={1} value={text} onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) send(e); }}
             placeholder="Votre message (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)"
-            style={{ width: "100%", padding: "10px 12px", borderRadius: 12, border: `1.5px solid ${T.border}`, fontSize: 14, resize: "none" }} />
+            style={{ width: "100%", padding: "10px 12px", borderRadius:6, border: `1.5px solid ${T.border}`, fontSize: 14, resize: "none" }} />
         </div>
         <button type="submit" disabled={sending || (!text.trim() && !file)} aria-label="Envoyer"
-          style={{ padding: 10, borderRadius: 12, border: "none", background: accent, color: "#fff", cursor: "pointer",
+          style={{ padding: 10, borderRadius:6, border: "none", background: accent, color: "#fff", cursor: "pointer",
             display: "flex", opacity: sending || (!text.trim() && !file) ? 0.5 : 1 }}>
           <Send size={18} aria-hidden="true" />
         </button>
@@ -168,10 +168,10 @@ export default function Messagerie({ role = "edu" }) {
             <div style={{ position: "relative", flex: 1 }}>
               <Search size={14} aria-hidden="true" style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: T.text3 }} />
               <input type="search" aria-label="Rechercher une conversation" value={search} onChange={(e) => setSearch(e.target.value)}
-                placeholder="Rechercher…" style={{ width: "100%", padding: "8px 10px 8px 30px", borderRadius: 10, border: `1.5px solid ${T.border}`, fontSize: 13 }} />
+                placeholder="Rechercher…" style={{ width: "100%", padding: "8px 10px 8px 30px", borderRadius:6, border: `1.5px solid ${T.border}`, fontSize: 13 }} />
             </div>
             <button type="button" onClick={() => setPicking(true)} aria-label="Nouvelle conversation" title="Nouvelle conversation"
-              style={{ padding: 8, borderRadius: 10, border: "none", background: accent, color: "#fff", cursor: "pointer", display: "flex" }}>
+              style={{ padding: 8, borderRadius:6, border: "none", background: accent, color: "#fff", cursor: "pointer", display: "flex" }}>
               <Plus size={18} aria-hidden="true" />
             </button>
           </div>
@@ -196,7 +196,7 @@ export default function Messagerie({ role = "edu" }) {
                             {last?.expediteur_id === me.id ? "Vous : " : ""}{last?.corps || last?.fichier_nom || ""}
                           </span>
                           {unread > 0 && (
-                            <span style={{ background: accent, color: "#fff", borderRadius: 10, fontSize: 11, fontWeight: 800, padding: "0 7px" }}
+                            <span style={{ background: accent, color: "#fff", borderRadius:6, fontSize: 11, fontWeight: 800, padding: "0 7px" }}
                               aria-label={`${unread} non lu${unread > 1 ? "s" : ""}`}>
                               {unread}
                             </span>

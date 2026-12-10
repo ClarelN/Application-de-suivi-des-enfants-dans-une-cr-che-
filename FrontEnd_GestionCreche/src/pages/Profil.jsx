@@ -9,11 +9,11 @@ import { getUser, updateStoredUser } from "../services/session";
 import { ROLES, T } from "../constants/theme";
 
 const inputStyle = {
-  width: "100%", padding: "10px 12px", borderRadius: 10,
+  width: "100%", padding: "10px 12px", borderRadius:6,
   border: `1.5px solid ${T.border}`, fontSize: 14, color: T.text1, background: T.surface,
 };
 
-const card = { background: T.surface, borderRadius: 14, border: `1px solid ${T.border}`, overflow: "hidden" };
+const card = { background: T.surface, borderRadius:8, border: `1px solid ${T.border}`, overflow: "hidden" };
 const cardTitle = {
   padding: "14px 18px", borderBottom: `1px solid ${T.border}`, fontSize: 14, fontWeight: 800,
   display: "flex", alignItems: "center", gap: 6,
@@ -95,7 +95,7 @@ export default function Profil({ role = "edu" }) {
       <div className="profil-grid">
         <section style={{ ...card, padding: 20, textAlign: "center", alignSelf: "start" }} aria-label="Identité">
           <div aria-hidden="true" style={{ width: 80, height: 80, margin: "0 auto 12px", borderRadius: "50%",
-            background: `linear-gradient(135deg, ${R.color}, ${R.dark})`, display: "grid", placeItems: "center",
+            background: R.color, display: "grid", placeItems: "center",
             fontSize: 28, fontWeight: 800, color: "#fff" }}>
             {initials}
           </div>
@@ -110,7 +110,7 @@ export default function Profil({ role = "edu" }) {
           </p>
           <button type="button" onClick={handleLogout}
             style={{ width: "100%", marginTop: 16, padding: 10, background: "transparent", border: `1.5px solid ${T.danger}`,
-              borderRadius: 10, color: T.danger, fontWeight: 700, fontSize: 13, cursor: "pointer",
+              borderRadius:6, color: T.danger, fontWeight: 700, fontSize: 13, cursor: "pointer",
               display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
             <LogOut size={14} aria-hidden="true" /> Se déconnecter
           </button>
@@ -134,7 +134,7 @@ export default function Profil({ role = "edu" }) {
               <div style={{ display: "flex", justifyContent: "flex-end" }}>
                 <button type="submit" disabled={savingInfo}
                   style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 22px", background: R.color, color: "#fff",
-                    border: "none", borderRadius: 10, fontWeight: 800, fontSize: 14, cursor: "pointer", opacity: savingInfo ? 0.75 : 1 }}>
+                    border: "none", borderRadius:6, fontWeight: 800, fontSize: 14, cursor: "pointer", opacity: savingInfo ? 0.75 : 1 }}>
                   <Check size={14} aria-hidden="true" /> {savingInfo ? "Enregistrement…" : "Enregistrer"}
                 </button>
               </div>
@@ -157,8 +157,8 @@ export default function Profil({ role = "edu" }) {
               </div>
               <div style={{ display: "flex", justifyContent: "flex-end" }}>
                 <button type="submit" disabled={savingPw}
-                  style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 22px", background: T.coral, color: "#fff",
-                    border: "none", borderRadius: 10, fontWeight: 800, fontSize: 14, cursor: "pointer", opacity: savingPw ? 0.75 : 1 }}>
+                  style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 22px", background: T.ciel, color: "#fff",
+                    border: "none", borderRadius:6, fontWeight: 800, fontSize: 14, cursor: "pointer", opacity: savingPw ? 0.75 : 1 }}>
                   <Check size={14} aria-hidden="true" /> {savingPw ? "Modification…" : "Changer le mot de passe"}
                 </button>
               </div>

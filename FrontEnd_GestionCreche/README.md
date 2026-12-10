@@ -26,3 +26,13 @@ npm run dev            # http://localhost:5173
 - `src/utils/format.js` : libellés métier (statuts, gravité, repas, humeur) et formats (montants, dates)
 
 Une réponse 401 de l'API efface la session et renvoie vers `/login`.
+
+## Identité visuelle
+
+L'interface reprend le cahier de liaison papier des crèches françaises :
+encre marine sur papier d'école, réglure Seyès et marge rouge (`.cahier`),
+écriture cursive d'école (Playwrite FR Moderne, `.cursive`) réservée aux prénoms
+des enfants et aux mots de l'équipe. Le texte courant utilise Atkinson Hyperlegible,
+conçue pour la lisibilité. Chaque espace a sa couleur de gommette :
+sapin pour l'équipe, ciel pour les familles, encre pour l'administration.
+Les polices sont servies localement (`@fontsource`), sans appel à un CDN.

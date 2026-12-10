@@ -8,9 +8,9 @@ import { AsyncContent } from "../../components/ui/States";
 import toast from "react-hot-toast";
 
 const ROLE_CONFIG = {
-  educateur:      { label:"Éducateur", Icon:BookOpen, color:T.teal,   bg:T.tealLight   },
-  parent:         { label:"Parent",    Icon:Heart,    color:T.coral,  bg:T.coralLight  },
-  administrateur: { label:"Admin",     Icon:Shield,   color:T.purple, bg:T.purpleLight },
+  educateur:      { label:"Éducateur", Icon:BookOpen, color:T.sapin,   bg:T.sapinLight   },
+  parent:         { label:"Parent",    Icon:Heart,    color:T.ciel,  bg:T.cielLight  },
+  administrateur: { label:"Admin",     Icon:Shield,   color:T.encre, bg:T.encreLight },
 };
 
 const EMPTY_FORM = { nom:"", prenom:"", email:"", role:"educateur", password:"", actif:true };
@@ -76,15 +76,15 @@ export default function Utilisateurs() {
         <div style={{ flex:1, position:"relative", minWidth:200 }}>
           <Search size={14} style={{ position:"absolute", left:11, top:"50%", transform:"translateY(-50%)", color:T.text3 }}/>
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher un utilisateur…"
-            style={{ width:"100%", padding:"9px 12px 9px 33px", borderRadius:10, border:`1.5px solid ${T.border}`, fontSize:13, fontFamily:"Nunito Sans,sans-serif", outline:"none", boxSizing:"border-box" }}/>
+            style={{ width:"100%", padding:"9px 12px 9px 33px", borderRadius:6, border:`1.5px solid ${T.border}`, fontSize:13, fontFamily:"inherit", outline:"none", boxSizing:"border-box" }}/>
         </div>
         <div style={{ display:"flex", gap:6 }}>
           {["tous", ...Object.keys(ROLE_CONFIG)].map(r => (
             <button key={r} onClick={() => setRoleFilter(r)} style={{
-              padding:"8px 14px", borderRadius:10, border:`1px solid ${T.border}`,
-              background: roleFilter===r ? T.purple : T.surface,
+              padding:"8px 14px", borderRadius:6, border:`1px solid ${T.border}`,
+              background: roleFilter===r ? T.encre : T.surface,
               color: roleFilter===r ? "#fff" : T.text2,
-              fontFamily:"Nunito,sans-serif", fontWeight:700, fontSize:12, cursor:"pointer",
+              fontFamily:"var(--font-ui)", fontWeight:700, fontSize:12, cursor:"pointer",
             }}>
               {r === "tous" ? "Tous" : ROLE_CONFIG[r]?.label}
             </button>
@@ -92,8 +92,8 @@ export default function Utilisateurs() {
         </div>
         <button onClick={openCreate} style={{
           display:"flex", alignItems:"center", gap:6,
-          padding:"9px 16px", background:T.purple, color:"#fff",
-          border:"none", borderRadius:10, fontFamily:"Nunito,sans-serif",
+          padding:"9px 16px", background:T.encre, color:"#fff",
+          border:"none", borderRadius:6, fontFamily:"var(--font-ui)",
           fontWeight:700, fontSize:13, cursor:"pointer",
         }}>
           <UserPlus size={14}/> Créer un compte
@@ -102,12 +102,12 @@ export default function Utilisateurs() {
 
       {/* Tableau */}
       <AsyncContent loading={loading} error={error} onRetry={reload}>
-      <div style={{ background:T.surface, borderRadius:14, border:`1px solid ${T.border}`, overflow:"hidden" }}>
+      <div style={{ background:T.surface, borderRadius:8, border:`1px solid ${T.border}`, overflow:"hidden" }}>
         <table style={{ width:"100%", borderCollapse:"collapse" }}>
           <thead>
             <tr style={{ background:T.bg, borderBottom:`2px solid ${T.border}` }}>
               {["Utilisateur","Rôle","Email","Statut","Actions"].map(h => (
-                <th key={h} style={{ padding:"10px 14px", textAlign:"left", fontSize:11, fontWeight:700, color:T.text2, textTransform:"uppercase", letterSpacing:"0.06em" }}>{h}</th>
+                <th key={h} style={{ padding:"10px 14px", textAlign:"left", fontSize:11, fontWeight:700, color:T.text2 }}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -119,10 +119,10 @@ export default function Utilisateurs() {
                 <tr key={u.id} style={{ borderBottom:`1px solid ${T.border}` }}>
                   <td style={{ padding:"11px 14px" }}>
                     <div style={{ display:"flex", alignItems:"center", gap:10 }}>
-                      <div style={{ width:36, height:36, borderRadius:"50%", background:R.bg, color:R.color, display:"flex", alignItems:"center", justifyContent:"center", fontWeight:800, fontSize:12, fontFamily:"Nunito,sans-serif", flexShrink:0 }}>
+                      <div style={{ width:36, height:36, borderRadius:"50%", background:R.bg, color:R.color, display:"flex", alignItems:"center", justifyContent:"center", fontWeight:800, fontSize:12, fontFamily:"var(--font-ui)", flexShrink:0 }}>
                         {ini}
                       </div>
-                      <span style={{ fontSize:13, fontWeight:700, fontFamily:"Nunito,sans-serif" }}>{u.prenom} {u.nom}</span>
+                      <span style={{ fontSize:13, fontWeight:700, fontFamily:"var(--font-ui)" }}>{u.prenom} {u.nom}</span>
                     </div>
                   </td>
                   <td style={{ padding:"11px 14px" }}>
@@ -132,8 +132,8 @@ export default function Utilisateurs() {
                   </td>
                   <td style={{ padding:"11px 14px", fontSize:12, color:T.text2 }}>{u.email}</td>
                   <td style={{ padding:"11px 14px" }}>
-                    <span style={{ background:u.actif?T.tealLight:T.bg, color:u.actif?T.tealDark:T.text2, padding:"3px 10px", borderRadius:20, fontSize:11, fontWeight:700, display:"inline-flex", alignItems:"center", gap:4 }}>
-                      <span style={{ width:5, height:5, borderRadius:"50%", background:u.actif?T.teal:T.text3 }}/>
+                    <span style={{ background:u.actif?T.sapinLight:T.bg, color:u.actif?T.sapinDark:T.text2, padding:"3px 10px", borderRadius:20, fontSize:11, fontWeight:700, display:"inline-flex", alignItems:"center", gap:4 }}>
+                      <span style={{ width:5, height:5, borderRadius:"50%", background:u.actif?T.sapin:T.text3 }}/>
                       {u.actif ? "Actif" : "Inactif"}
                     </span>
                   </td>
@@ -144,8 +144,8 @@ export default function Utilisateurs() {
                         <Edit2 size={13} color={T.amber}/>
                       </button>
                       <button onClick={() => toggleActif(u)}
-                        style={{ padding:"5px 8px", borderRadius:7, background:u.actif?T.dangerLight:T.tealLight, border:"none", cursor:"pointer", display:"flex" }}>
-                        {u.actif ? <X size={13} color={T.danger}/> : <Check size={13} color={T.teal}/>}
+                        style={{ padding:"5px 8px", borderRadius:7, background:u.actif?T.dangerLight:T.sapinLight, border:"none", cursor:"pointer", display:"flex" }}>
+                        {u.actif ? <X size={13} color={T.danger}/> : <Check size={13} color={T.sapin}/>}
                       </button>
                     </div>
                   </td>
@@ -166,7 +166,7 @@ export default function Utilisateurs() {
           <div onClick={() => setShowForm(false)} style={{ position:"fixed", inset:0, zIndex:40, background:"rgba(0,0,0,0.45)", backdropFilter:"blur(4px)" }}/>
           <div style={{ position:"fixed", top:"50%", left:"50%", transform:"translate(-50%,-50%)", zIndex:50, width:"100%", maxWidth:460, background:T.surface, borderRadius:20, padding:28, margin:16, boxSizing:"border-box", boxShadow:"0 24px 80px rgba(0,0,0,0.2)" }}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:20 }}>
-              <div style={{ fontSize:17, fontWeight:800, fontFamily:"Nunito,sans-serif" }}>
+              <div style={{ fontSize:17, fontWeight:800, fontFamily:"var(--font-ui)" }}>
                 {editing ? "Modifier l'utilisateur" : "Créer un compte"}
               </div>
               <button onClick={() => setShowForm(false)} style={{ background:T.bg, border:"none", borderRadius:8, padding:6, cursor:"pointer", display:"flex" }}>
@@ -177,23 +177,23 @@ export default function Utilisateurs() {
               <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:0 }}>
                 {[["Nom *","nom"],["Prénom *","prenom"]].map(([label, key]) => (
                   <div key={key} style={{ marginBottom:14 }}>
-                    <label style={{ fontSize:11, fontWeight:700, color:T.text2, display:"block", marginBottom:5, textTransform:"uppercase", letterSpacing:"0.07em" }}>{label}</label>
+                    <label style={{ fontSize:11, fontWeight:700, color:T.text2, display:"block", marginBottom:5 }}>{label}</label>
                     <input value={form[key]} onChange={e => setForm(f => ({ ...f, [key]:e.target.value }))} required
-                      style={{ width:"100%", padding:"10px 12px", borderRadius:10, border:`1.5px solid ${T.border}`, fontSize:14, fontFamily:"Nunito Sans,sans-serif", boxSizing:"border-box" }}/>
+                      style={{ width:"100%", padding:"10px 12px", borderRadius:6, border:`1.5px solid ${T.border}`, fontSize:14, fontFamily:"inherit", boxSizing:"border-box" }}/>
                   </div>
                 ))}
               </div>
               <div style={{ marginBottom:14 }}>
-                <label style={{ fontSize:11, fontWeight:700, color:T.text2, display:"block", marginBottom:5, textTransform:"uppercase", letterSpacing:"0.07em" }}>Email *</label>
+                <label style={{ fontSize:11, fontWeight:700, color:T.text2, display:"block", marginBottom:5 }}>Email *</label>
                 <input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email:e.target.value }))} required
-                  style={{ width:"100%", padding:"10px 12px", borderRadius:10, border:`1.5px solid ${T.border}`, fontSize:14, fontFamily:"Nunito Sans,sans-serif", boxSizing:"border-box" }}/>
+                  style={{ width:"100%", padding:"10px 12px", borderRadius:6, border:`1.5px solid ${T.border}`, fontSize:14, fontFamily:"inherit", boxSizing:"border-box" }}/>
               </div>
               <div style={{ marginBottom:14 }}>
-                <label style={{ fontSize:11, fontWeight:700, color:T.text2, display:"block", marginBottom:8, textTransform:"uppercase", letterSpacing:"0.07em" }}>Rôle *</label>
+                <label style={{ fontSize:11, fontWeight:700, color:T.text2, display:"block", marginBottom:8 }}>Rôle *</label>
                 <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:8 }}>
                   {Object.entries(ROLE_CONFIG).map(([key, { label, Icon, color, bg }]) => (
                     <div key={key} onClick={() => setForm(f => ({ ...f, role:key }))}
-                      style={{ padding:"10px 8px", borderRadius:10, textAlign:"center", cursor:"pointer", border:`2px solid ${form.role===key ? color : T.border}`, background:form.role===key ? bg : T.surface, transition:"all .15s" }}>
+                      style={{ padding:"10px 8px", borderRadius:6, textAlign:"center", cursor:"pointer", border:`2px solid ${form.role===key ? color : T.border}`, background:form.role===key ? bg : T.surface, transition:"all .15s" }}>
                       <div style={{ display:"flex", justifyContent:"center", marginBottom:4, color:form.role===key ? color : T.text3 }}><Icon size={16}/></div>
                       <div style={{ fontSize:12, fontWeight:700, color:form.role===key ? color : T.text2 }}>{label}</div>
                     </div>
@@ -202,18 +202,18 @@ export default function Utilisateurs() {
               </div>
               {!editing && (
                 <div style={{ marginBottom:20 }}>
-                  <label style={{ fontSize:11, fontWeight:700, color:T.text2, display:"block", marginBottom:5, textTransform:"uppercase", letterSpacing:"0.07em" }}>Mot de passe *</label>
+                  <label style={{ fontSize:11, fontWeight:700, color:T.text2, display:"block", marginBottom:5 }}>Mot de passe *</label>
                   <input type="password" value={form.password} onChange={e => setForm(f => ({ ...f, password:e.target.value }))} required={!editing} placeholder="Minimum 8 caractères"
-                    style={{ width:"100%", padding:"10px 12px", borderRadius:10, border:`1.5px solid ${T.border}`, fontSize:14, fontFamily:"Nunito Sans,sans-serif", boxSizing:"border-box" }}/>
+                    style={{ width:"100%", padding:"10px 12px", borderRadius:6, border:`1.5px solid ${T.border}`, fontSize:14, fontFamily:"inherit", boxSizing:"border-box" }}/>
                 </div>
               )}
               <div style={{ display:"flex", gap:10, justifyContent:"flex-end" }}>
                 <button type="button" onClick={() => setShowForm(false)}
-                  style={{ padding:"10px 18px", background:T.bg, color:T.text2, border:`1.5px solid ${T.border}`, borderRadius:10, fontFamily:"Nunito,sans-serif", fontWeight:700, cursor:"pointer" }}>
+                  style={{ padding:"10px 18px", background:T.bg, color:T.text2, border:`1.5px solid ${T.border}`, borderRadius:6, fontFamily:"var(--font-ui)", fontWeight:700, cursor:"pointer" }}>
                   Annuler
                 </button>
                 <button type="submit" disabled={saving}
-                  style={{ display:"flex", alignItems:"center", gap:6, padding:"10px 22px", background:T.purple, color:"#fff", border:"none", borderRadius:10, fontFamily:"Nunito,sans-serif", fontWeight:800, cursor:"pointer", opacity:saving?0.75:1 }}>
+                  style={{ display:"flex", alignItems:"center", gap:6, padding:"10px 22px", background:T.encre, color:"#fff", border:"none", borderRadius:6, fontFamily:"var(--font-ui)", fontWeight:800, cursor:"pointer", opacity:saving?0.75:1 }}>
                   <Check size={14}/> {saving ? "Enregistrement…" : editing ? "Modifier" : "Créer"}
                 </button>
               </div>

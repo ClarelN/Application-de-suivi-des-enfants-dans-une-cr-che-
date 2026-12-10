@@ -3,7 +3,7 @@ import { T } from "../constants/theme";
 // Valeurs des enums de l'API (migrations Laravel) → libellés et couleurs affichés.
 
 export const GRAVITE = {
-  faible: { label: "Faible", color: T.teal, bg: T.tealLight },
+  faible: { label: "Faible", color: T.sapin, bg: T.sapinLight },
   moyen: { label: "Moyenne", color: T.amber, bg: T.amberLight },
   eleve: { label: "Élevée", color: T.danger, bg: T.dangerLight },
 };
@@ -11,11 +11,11 @@ export const GRAVITE = {
 export const FACTURE_STATUT = {
   en_attente: { label: "En attente", color: T.danger, bg: T.dangerLight },
   partiellement_regle: { label: "Partiellement réglée", color: T.amber, bg: T.amberLight },
-  regle: { label: "Réglée", color: T.tealDark, bg: T.tealLight },
+  regle: { label: "Réglée", color: T.sapinDark, bg: T.sapinLight },
 };
 
 export const PRESENCE_STATUT = {
-  present: { label: "Présent", color: T.teal, bg: T.tealLight },
+  present: { label: "Présent", color: T.sapin, bg: T.sapinLight },
   retard: { label: "En retard", color: T.amber, bg: T.amberLight },
   absent: { label: "Absent", color: T.danger, bg: T.dangerLight },
 };
@@ -51,7 +51,10 @@ export const formatMoney = (value) => money.format(Number(value ?? 0));
 export const formatDate = (value, options = { day: "numeric", month: "long", year: "numeric" }) =>
   value ? new Date(value).toLocaleDateString("fr-FR", options) : "";
 
-export const periodLabel = (mois, annee) => `${MOIS[mois - 1] ?? ""} ${annee}`;
+/** Majuscule initiale seulement : « jeudi 10 décembre » → « Jeudi 10 décembre ». */
+export const capitalize = (text) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : "");
+
+export const periodLabel = (mois, annee) => capitalize(`${MOIS[mois - 1] ?? ""} ${annee}`);
 
 export const initials = (person) =>
   `${person?.prenom?.[0] ?? ""}${person?.nom?.[0] ?? ""}`.toUpperCase() || "?";

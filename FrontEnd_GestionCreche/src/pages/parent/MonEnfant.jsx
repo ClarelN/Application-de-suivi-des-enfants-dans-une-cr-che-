@@ -38,8 +38,8 @@ export default function MonEnfant() {
 
   const displaySuivis  = suivis.slice(0, 3);
   const personnes      = e.personnes_autorisees ?? [];
-  const pBgs  = [T.coralLight,  T.tealLight,  T.purpleLight];
-  const pCols = [T.coralDark,   T.tealDark,   T.purpleDark ];
+  const pBgs  = [T.cielLight,  T.sapinLight,  T.encreLight];
+  const pCols = [T.cielDark,   T.sapinDark,   T.encreDark ];
 
   return (
     <Shell role="parent" title="Mon enfant">
@@ -55,13 +55,13 @@ export default function MonEnfant() {
         <div style={{ display:"flex", flexDirection:"column", gap:14 }}>
 
           {/* Carte identité */}
-          <div style={{ background:T.surface, borderRadius:14, border:`1px solid ${T.border}`, padding:20, textAlign:"center" }}>
-            <div style={{ width:80, height:80, borderRadius:"50%", margin:"0 auto 12px", background:pbg, border:`3px solid ${pcol}`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:28, fontWeight:800, color:pcol, fontFamily:"Nunito,sans-serif" }}>
+          <div style={{ background:T.surface, borderRadius:8, border:`1px solid ${T.border}`, padding:20, textAlign:"center" }}>
+            <div style={{ width:80, height:80, borderRadius:"50%", margin:"0 auto 12px", background:pbg, border:`3px solid ${pcol}`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:28, fontWeight:800, color:pcol, fontFamily:"var(--font-ui)" }}>
               {ini}
             </div>
-            <div style={{ fontSize:19, fontWeight:800, fontFamily:"Nunito,sans-serif" }}>
+            <h2 className="cursive" style={{ fontSize:22, lineHeight:1.7 }}>
               {e.prenom} {e.nom}
-            </div>
+            </h2>
             <div style={{ fontSize:12, color:T.text2, margin:"4px 0 8px" }}>
               {e.groupe?.nom} · {calcAge(e.date_naissance)}
             </div>
@@ -75,7 +75,7 @@ export default function MonEnfant() {
               <div key={l} style={{ display:"flex", gap:10, alignItems:"center", padding:"7px 0", borderBottom:`1px solid ${T.border}`, textAlign:"left" }}>
                 <Icon size={14} color={T.text3}/>
                 <div>
-                  <div style={{ fontSize:10, color:T.text3, fontWeight:700, textTransform:"uppercase" }}>{l}</div>
+                  <div style={{ fontSize:10, color:T.text3, fontWeight:700 }}>{l}</div>
                   <div style={{ fontSize:13, fontWeight:700 }}>{v}</div>
                 </div>
               </div>
@@ -83,23 +83,23 @@ export default function MonEnfant() {
 
             {/* Actions parent */}
             <div style={{ display:"flex", gap:8, marginTop:14 }}>
-              <button onClick={() => navigate("/parent/journal")} style={{ flex:1, padding:"9px", background:T.coralLight, color:T.coral, border:"none", borderRadius:10, fontFamily:"Nunito,sans-serif", fontWeight:700, fontSize:12, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", gap:5 }}>
+              <button onClick={() => navigate("/parent/journal")} style={{ flex:1, padding:"9px", background:T.cielLight, color:T.ciel, border:"none", borderRadius:6, fontFamily:"var(--font-ui)", fontWeight:700, fontSize:12, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", gap:5 }}>
                 <BookOpen size={13}/> Journal
               </button>
-              <button onClick={() => navigate("/parent/signaler-absence")} style={{ flex:1, padding:"9px", background:T.dangerLight, color:T.danger, border:"none", borderRadius:10, fontFamily:"Nunito,sans-serif", fontWeight:700, fontSize:12, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", gap:5 }}>
+              <button onClick={() => navigate("/parent/signaler-absence")} style={{ flex:1, padding:"9px", background:T.dangerLight, color:T.danger, border:"none", borderRadius:6, fontFamily:"var(--font-ui)", fontWeight:700, fontSize:12, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", gap:5 }}>
                 Absence
               </button>
             </div>
           </div>
 
           {/* Personnes autorisées */}
-          <div style={{ background:T.surface, borderRadius:14, border:`1px solid ${T.border}`, overflow:"hidden" }}>
-            <div style={{ padding:"12px 16px", borderBottom:`1px solid ${T.border}`, fontSize:13, fontWeight:800, fontFamily:"Nunito,sans-serif" }}>
+          <div style={{ background:T.surface, borderRadius:8, border:`1px solid ${T.border}`, overflow:"hidden" }}>
+            <div style={{ padding:"12px 16px", borderBottom:`1px solid ${T.border}`, fontSize:13, fontWeight:800, fontFamily:"var(--font-ui)" }}>
               Personnes autorisées
             </div>
             {personnes.map((p, i) => (
               <div key={p.id} style={{ display:"flex", gap:10, padding:"10px 16px", borderBottom:`1px solid ${T.border}`, alignItems:"center" }}>
-                <div style={{ width:34, height:34, borderRadius:"50%", background:pBgs[i%3], color:pCols[i%3], display:"flex", alignItems:"center", justifyContent:"center", fontWeight:800, fontSize:11, fontFamily:"Nunito,sans-serif", flexShrink:0 }}>
+                <div style={{ width:34, height:34, borderRadius:"50%", background:pBgs[i%3], color:pCols[i%3], display:"flex", alignItems:"center", justifyContent:"center", fontWeight:800, fontSize:11, fontFamily:"var(--font-ui)", flexShrink:0 }}>
                   {p.prenom[0]}{p.nom[0]}
                 </div>
                 <div style={{ flex:1 }}>
@@ -115,39 +115,39 @@ export default function MonEnfant() {
         <div className="enfant-right">
 
           {/* Infos médicales */}
-          <div style={{ background:T.dangerLight, borderRadius:14, border:`1px solid ${T.danger}25`, padding:18 }}>
+          <div style={{ background:T.dangerLight, borderRadius:8, border:`1px solid ${T.danger}25`, padding:18 }}>
             <div style={{ fontSize:13, fontWeight:800, color:T.danger, marginBottom:12, display:"flex", alignItems:"center", gap:6 }}>
               <AlertTriangle size={14}/> Informations médicales
             </div>
             <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:14 }}>
               <div>
-                <div style={{ fontSize:10, color:T.danger, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>Allergies</div>
+                <div style={{ fontSize:10, color:T.danger, fontWeight:700, marginBottom:4 }}>Allergies</div>
                 <div style={{ fontSize:13 }}>{e.allergie || "Aucune"}</div>
               </div>
               <div>
-                <div style={{ fontSize:10, color:T.amber, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>Observations</div>
+                <div style={{ fontSize:10, color:T.amber, fontWeight:700, marginBottom:4 }}>Observations</div>
                 <div style={{ fontSize:13 }}>{e.obs_medicale || "Aucune"}</div>
               </div>
             </div>
           </div>
 
           {/* Derniers suivis */}
-          <div style={{ background:T.surface, borderRadius:14, border:`1px solid ${T.border}`, overflow:"hidden" }}>
+          <div style={{ background:T.surface, borderRadius:8, border:`1px solid ${T.border}`, overflow:"hidden" }}>
             <div style={{ padding:"14px 16px", borderBottom:`1px solid ${T.border}`, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-              <div style={{ fontSize:14, fontWeight:800, fontFamily:"Nunito,sans-serif", display:"flex", alignItems:"center", gap:6 }}>
-                <BookOpen size={14} color={T.coral}/> Derniers suivis
+              <div style={{ fontSize:14, fontWeight:800, fontFamily:"var(--font-ui)", display:"flex", alignItems:"center", gap:6 }}>
+                <BookOpen size={14} color={T.ciel}/> Derniers suivis
               </div>
-              <button onClick={() => navigate("/parent/journal")} style={{ background:"none", border:"none", cursor:"pointer", color:T.coral, fontSize:12, fontWeight:700, display:"flex", alignItems:"center", gap:3 }}>
+              <button onClick={() => navigate("/parent/journal")} style={{ background:"none", border:"none", cursor:"pointer", color:T.ciel, fontSize:12, fontWeight:700, display:"flex", alignItems:"center", gap:3 }}>
                 Voir tout <ChevronRight size={12}/>
               </button>
             </div>
             {displaySuivis.map((s, i) => (
               <div key={s.id || i} style={{ display:"flex", alignItems:"center", gap:14, padding:"12px 16px", borderBottom:`1px solid ${T.border}` }}>
-                <div style={{ width:38, height:38, borderRadius:10, background:T.coralLight, display:"flex", alignItems:"center", justifyContent:"center", fontSize:20, flexShrink:0 }}>
+                <div style={{ width:38, height:38, borderRadius:6, background:T.cielLight, display:"flex", alignItems:"center", justifyContent:"center", fontSize:20, flexShrink:0 }}>
                   {HUMEUR[s.humeur]?.icon ?? "📝"}
                 </div>
                 <div style={{ flex:1 }}>
-                  <div style={{ fontSize:13, fontWeight:700, fontFamily:"Nunito,sans-serif" }}>
+                  <div style={{ fontSize:13, fontWeight:700, fontFamily:"var(--font-ui)" }}>
                     {new Date(s.date).toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long" })}
                   </div>
                   <div style={{ fontSize:12, color:T.text2 }}>

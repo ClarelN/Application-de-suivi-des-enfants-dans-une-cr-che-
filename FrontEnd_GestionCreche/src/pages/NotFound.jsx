@@ -7,13 +7,13 @@ export default function NotFound() {
   return (
     <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: T.bg }}>
       <div style={{ textAlign: "center", maxWidth: 360 }}>
-        <h1 style={{ fontFamily: "Nunito, sans-serif", fontSize: 24, fontWeight: 900, marginBottom: 8 }}>
+        <h1 style={{ fontFamily:"var(--font-ui)", fontSize: 24, fontWeight: 900, marginBottom: 8 }}>
           Page introuvable
         </h1>
         <p style={{ color: T.text2, fontSize: 14, marginBottom: 20 }}>
           L'adresse demandée n'existe pas ou a été déplacée.
         </p>
-        <Link to={target} style={{ color: T.purple, fontWeight: 700 }}>Revenir à l'accueil</Link>
+        <Link to={target} style={{ color: T.encre, fontWeight: 700 }}>Revenir à l'accueil</Link>
       </div>
     </main>
   );

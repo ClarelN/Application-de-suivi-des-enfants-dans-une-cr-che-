@@ -19,7 +19,7 @@ const MODES = [["especes", "Espèces"], ["virement", "Virement"], ["cheque", "Ch
 
 const resteDu = (f) => Math.max(0, Number(f.montant_du) - Number(f.montant_paye ?? 0));
 const cell = { padding: "11px 14px", fontSize: 13 };
-const inputStyle = { width: "100%", padding: "10px 12px", borderRadius: 10, border: `1.5px solid ${T.border}`, fontSize: 14 };
+const inputStyle = { width: "100%", padding: "10px 12px", borderRadius:6, border: `1.5px solid ${T.border}`, fontSize: 14 };
 
 function PaiementForm({ facture, onDone }) {
   const [montant, setMontant] = useState(resteDu(facture).toFixed(2));
@@ -58,7 +58,7 @@ function PaiementForm({ facture, onDone }) {
       <input id="paiement-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="N° de chèque, référence…"
         style={{ ...inputStyle, margin: "5px 0 18px" }} />
       <button type="submit" disabled={saving}
-        style={{ width: "100%", padding: 11, background: T.purple, color: "#fff", border: "none", borderRadius: 10,
+        style={{ width: "100%", padding: 11, background: T.encre, color: "#fff", border: "none", borderRadius:6,
           fontWeight: 800, fontSize: 14, cursor: saving ? "wait" : "pointer", opacity: saving ? 0.75 : 1 }}>
         {saving ? "Enregistrement…" : "Enregistrer le paiement"}
       </button>
@@ -98,9 +98,9 @@ export default function Facturation() {
         {[
           ["Reste à percevoir", formatMoney(totals.du), T.danger, T.dangerLight],
           ["Factures non réglées", totals.nonReglees, T.amber, T.amberLight],
-          ["Total encaissé", formatMoney(totals.percu), T.tealDark, T.tealLight],
+          ["Total encaissé", formatMoney(totals.percu), T.sapinDark, T.sapinLight],
         ].map(([label, value, color, bg]) => (
-          <div key={label} style={{ background: bg, borderRadius: 14, padding: 16 }}>
+          <div key={label} style={{ background: bg, borderRadius:8, padding: 16 }}>
             <div style={{ fontSize: 24, fontWeight: 900, color }}>{loading ? "–" : value}</div>
             <div style={{ fontSize: 12, color: T.text2, marginTop: 2 }}>{label}</div>
           </div>
@@ -112,20 +112,20 @@ export default function Facturation() {
           <Search size={14} aria-hidden="true" style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", color: T.text3 }} />
           <input type="search" aria-label="Rechercher un enfant" value={search} onChange={(e) => setSearch(e.target.value)}
             placeholder="Rechercher un enfant…"
-            style={{ width: "100%", padding: "9px 12px 9px 33px", borderRadius: 10, border: `1.5px solid ${T.border}`, fontSize: 13 }} />
+            style={{ width: "100%", padding: "9px 12px 9px 33px", borderRadius:6, border: `1.5px solid ${T.border}`, fontSize: 13 }} />
         </div>
         <div style={{ display: "flex", gap: 6 }} role="group" aria-label="Filtrer par statut">
           {FILTERS.map(([value, label]) => (
             <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}
-              style={{ padding: "8px 14px", borderRadius: 10, border: `1px solid ${T.border}`, fontWeight: 700, fontSize: 12,
-                cursor: "pointer", background: filter === value ? T.purple : T.surface, color: filter === value ? "#fff" : T.text2 }}>
+              style={{ padding: "8px 14px", borderRadius:6, border: `1px solid ${T.border}`, fontWeight: 700, fontSize: 12,
+                cursor: "pointer", background: filter === value ? T.encre : T.surface, color: filter === value ? "#fff" : T.text2 }}>
               {label}
             </button>
           ))}
         </div>
       </div>
 
-      <div style={{ background: T.surface, borderRadius: 14, border: `1px solid ${T.border}`, overflow: "hidden" }}>
+      <div style={{ background: T.surface, borderRadius:8, border: `1px solid ${T.border}`, overflow: "hidden" }}>
         <AsyncContent loading={loading} error={error} onRetry={reload} isEmpty={!filtered.length}
           empty={factures.length ? "Aucune facture ne correspond à la recherche." : "Aucune facture émise."}>
           <div style={{ overflowX: "auto" }}>
@@ -153,7 +153,7 @@ export default function Facturation() {
                           <span style={{ fontWeight: 700 }}>{fullName(f.enfant)}</span>
                         </div>
                       </td>
-                      <td style={{ ...cell, color: T.text2, textTransform: "capitalize" }}>{periodLabel(f.mois, f.annee)}</td>
+                      <td style={{ ...cell, color: T.text2 }}>{periodLabel(f.mois, f.annee)}</td>
                       <td style={{ ...cell, fontWeight: 800 }}>{formatMoney(f.montant_du)}</td>
                       <td style={{ ...cell, color: T.text2 }}>{formatMoney(f.montant_paye)}</td>
                       <td style={cell}>
@@ -165,7 +165,7 @@ export default function Facturation() {
                         {f.statut !== "regle" && (
                           <button type="button" onClick={() => setEncaissement(f)}
                             style={{ display: "flex", alignItems: "center", gap: 4, padding: "6px 10px", borderRadius: 7,
-                              background: T.purpleLight, color: T.purple, border: "none", cursor: "pointer", fontWeight: 700, fontSize: 12 }}>
+                              background: T.encreLight, color: T.encre, border: "none", cursor: "pointer", fontWeight: 700, fontSize: 12 }}>
                             <Check size={12} aria-hidden="true" /> Encaisser
                           </button>
                         )}

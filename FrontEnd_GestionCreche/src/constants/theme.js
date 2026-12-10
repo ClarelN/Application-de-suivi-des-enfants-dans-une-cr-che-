@@ -1,27 +1,38 @@
+/*
+ * Palette « cahier de liaison » : encre marine sur papier d'école,
+ * et des couleurs de gommettes pour distinguer les espaces et les statuts.
+ *   sapin  → équipe éducative, présences, validations
+ *   ciel   → parents
+ *   encre  → administration, texte
+ */
 export const T = {
-  teal:        "#1D9E75",
-  tealLight:   "#E1F5EE",
-  tealDark:    "#085041",
-  coral:       "#D85A30",
-  coralLight:  "#FAECE7",
-  coralDark:   "#712B13",
-  purple:      "#534AB7",
-  purpleLight: "#EEEDFE",
-  purpleDark:  "#3C3489",
-  amber:       "#BA7517",
-  amberLight:  "#FAEEDA",
-  danger:      "#E24B4A",
-  dangerLight: "#FCEBEB",
-  bg:          "#F8F8F6",
+  sapin:       "#1F7A5A",
+  sapinLight:  "#E2F0E8",
+  sapinDark:   "#135740",
+  ciel:        "#2D6FB7",
+  cielLight:   "#E3EDF8",
+  cielDark:    "#1C4E86",
+  encre:       "#2B3A67",
+  encreLight:  "#E7EAF3",
+  encreDark:   "#1E2B4D",
+  amber:       "#9A6B00",
+  amberLight:  "#FBF0D2",
+  danger:      "#C3343A",
+  dangerLight: "#FBE8E8",
+  marge:       "#E0565B",
+  bg:          "#F3F5F2",
   surface:     "#FFFFFF",
-  text1:       "#1A1A1A",
-  text2:       "#888780",
-  text3:       "#B4B2A9",
-  border:      "#E0DED6",
+  text1:       "#1E2B4D",
+  text2:       "#56607A",
+  text3:       "#8790A3",
+  border:      "#D8DEE5",
 };
 
+export const FONT_UI = "var(--font-ui)";
+export const FONT_MAIN = "var(--font-main)";
+
 export const ROLES = {
-  edu:    { color:"#1D9E75", light:"#E1F5EE", dark:"#085041", label:"Éducateur" },
-  parent: { color:"#D85A30", light:"#FAECE7", dark:"#712B13", label:"Parent" },
-  admin:  { color:"#534AB7", light:"#EEEDFE", dark:"#3C3489", label:"Admin" },
+  edu:    { color: T.sapin, light: T.sapinLight, dark: T.sapinDark, label: "Éducateur" },
+  parent: { color: T.ciel,  light: T.cielLight,  dark: T.cielDark,  label: "Parent" },
+  admin:  { color: T.encre, light: T.encreLight, dark: T.encreDark, label: "Admin" },
 };

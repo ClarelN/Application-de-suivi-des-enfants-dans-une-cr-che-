@@ -12,8 +12,8 @@ export default function Button({ children, variant="teal", sm, full, onClick, ic
     <button type={type} onClick={onClick} style={{
       display: "inline-flex", alignItems: "center", justifyContent: "center",
       gap: 6, padding: sm ? "7px 12px" : "10px 18px",
-      borderRadius: 10, fontSize: sm ? 12 : 14,
-      fontFamily: "Nunito,sans-serif", fontWeight: 700,
+      borderRadius:6, fontSize: sm ? 12 : 14,
+      fontFamily:"var(--font-ui)", fontWeight: 700,
       background: s.bg, color: s.col, border: s.border,
       cursor: "pointer", width: full ? "100%" : "auto",
       transition: "opacity 0.15s",

@@ -5,7 +5,7 @@ export default function Card({ children, style }) {
     <div style={{
       background: T.surface,
       border: `1px solid ${T.border}`,
-      borderRadius: 14,
+      borderRadius:8,
       padding: 18,
       ...style,
     }}>

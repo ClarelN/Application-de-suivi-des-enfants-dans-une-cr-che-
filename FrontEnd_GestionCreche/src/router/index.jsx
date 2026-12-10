@@ -1,12 +1,10 @@
 import { lazy as page } from "react";
-import { createBrowserRouter } from "react-router-dom";
+import { Navigate, createBrowserRouter } from "react-router-dom";
 import RequireSpace from "./RequireSpace";
 import Root from "./Root";
 
 // Chaque page est chargée à la demande : un parent ne télécharge pas l'espace admin.
 
-const Splash = page(() => import("../pages/auth/Splash"));
-const ChoixRole = page(() => import("../pages/auth/ChoixRole"));
 const Login = page(() => import("../pages/auth/Login"));
 const NotFound = page(() => import("../pages/NotFound"));
 const Profil = page(() => import("../pages/Profil"));
@@ -45,8 +43,7 @@ export const router = createBrowserRouter([
   {
     element: <Root />,
     children: [
-      { path: "/", element: <Splash /> },
-      { path: "/role", element: <ChoixRole /> },
+      { path: "/", element: <Navigate to="/login" replace /> },
       { path: "/login", element: <Login /> },
 
       ...space("edu", [

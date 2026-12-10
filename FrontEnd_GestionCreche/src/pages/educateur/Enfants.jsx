@@ -44,15 +44,15 @@ export default function Enfants() {
       `}</style>
 
       {/* Info banner */}
-      <div style={{ background:T.tealLight, borderRadius:12, padding:"12px 16px", marginBottom:18, display:"flex", alignItems:"center", gap:10, border:`1px solid ${T.teal}30` }}>
-        <div style={{ width:34, height:34, borderRadius:9, background:T.teal, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+      <div style={{ background:T.sapinLight, borderRadius:6, padding:"12px 16px", marginBottom:18, display:"flex", alignItems:"center", gap:10, border:`1px solid ${T.sapin}30` }}>
+        <div style={{ width:34, height:34, borderRadius:6, background:T.sapin, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
           <Eye size={16} color="#fff"/>
         </div>
         <div>
-          <div style={{ fontSize:13, fontWeight:700, color:T.tealDark, fontFamily:"Nunito,sans-serif" }}>
+          <div style={{ fontSize:13, fontWeight:700, color:T.sapinDark, fontFamily:"var(--font-ui)" }}>
             Accès en consultation
           </div>
-          <div style={{ fontSize:12, color:T.teal }}>
+          <div style={{ fontSize:12, color:T.sapin }}>
             Vous pouvez consulter les fiches et réaliser vos actions métier (présences, suivis, incidents)
           </div>
         </div>
@@ -64,32 +64,32 @@ export default function Enfants() {
           <Search size={14} style={{ position:"absolute", left:11, top:"50%", transform:"translateY(-50%)", color:T.text3 }}/>
           <input value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Rechercher un enfant…"
-            style={{ width:"100%", padding:"9px 12px 9px 33px", borderRadius:10, border:`1.5px solid ${T.border}`, fontSize:13, fontFamily:"Nunito Sans,sans-serif", outline:"none", boxSizing:"border-box" }}/>
+            style={{ width:"100%", padding:"9px 12px 9px 33px", borderRadius:6, border:`1.5px solid ${T.border}`, fontSize:13, fontFamily:"inherit", outline:"none", boxSizing:"border-box" }}/>
         </div>
         {/* Raccourcis rapides */}
         <button onClick={() => navigate("/edu/presences")} style={{
           display:"flex", alignItems:"center", gap:6, padding:"9px 14px",
-          background:T.tealLight, color:T.teal, border:`1px solid ${T.teal}30`,
-          borderRadius:10, fontFamily:"Nunito,sans-serif", fontWeight:700, fontSize:12, cursor:"pointer",
+          background:T.sapinLight, color:T.sapin, border:`1px solid ${T.sapin}30`,
+          borderRadius:6, fontFamily:"var(--font-ui)", fontWeight:700, fontSize:12, cursor:"pointer",
         }}>
           <CheckSquare size={13}/> Présences
         </button>
         <button onClick={() => navigate("/edu/suivi")} style={{
           display:"flex", alignItems:"center", gap:6, padding:"9px 14px",
-          background:T.coralLight, color:T.coral, border:`1px solid ${T.coral}30`,
-          borderRadius:10, fontFamily:"Nunito,sans-serif", fontWeight:700, fontSize:12, cursor:"pointer",
+          background:T.cielLight, color:T.ciel, border:`1px solid ${T.ciel}30`,
+          borderRadius:6, fontFamily:"var(--font-ui)", fontWeight:700, fontSize:12, cursor:"pointer",
         }}>
           <BookOpen size={13}/> Suivi
         </button>
       </div>
 
       {/* Liste */}
-      <div style={{ background:T.surface, borderRadius:14, border:`1px solid ${T.border}`, overflow:"hidden" }}>
+      <div style={{ background:T.surface, borderRadius:8, border:`1px solid ${T.border}`, overflow:"hidden" }}>
 
         {/* Header */}
         <div style={{ padding:"10px 16px", background:T.bg, borderBottom:`2px solid ${T.border}`, display:"grid", gridTemplateColumns:"1fr 80px 80px 120px 180px", gap:8, alignItems:"center" }}>
           {[["Enfant",""],["Âge","col-age"],["Allergie","col-allergie"],["Présence",""],["Actions",""]].map(([h, cls]) => (
-            <div key={h} className={cls} style={{ fontSize:11, fontWeight:700, color:T.text2, textTransform:"uppercase", letterSpacing:"0.06em" }}>{h}</div>
+            <div key={h} className={cls} style={{ fontSize:11, fontWeight:700, color:T.text2 }}>{h}</div>
           ))}
         </div>
 
@@ -97,7 +97,7 @@ export default function Enfants() {
           <div style={{ textAlign:"center", padding:40, color:T.text2 }}>Chargement…</div>
         ) : error ? (
           <div role="alert" style={{ textAlign:"center", padding:40, color:T.danger }}>
-            {error} <button type="button" onClick={reload} style={{ marginLeft:8, background:"none", border:"none", color:T.purple, fontWeight:700, cursor:"pointer" }}>Réessayer</button>
+            {error} <button type="button" onClick={reload} style={{ marginLeft:8, background:"none", border:"none", color:T.encre, fontWeight:700, cursor:"pointer" }}>Réessayer</button>
           </div>
         ) : filtered.length === 0 ? (
           <div style={{ textAlign:"center", padding:40, color:T.text2 }}>Aucun enfant trouvé</div>
@@ -112,11 +112,11 @@ export default function Enfants() {
 
               {/* Enfant */}
               <div style={{ display:"flex", alignItems:"center", gap:10 }}>
-                <div style={{ width:38, height:38, borderRadius:"50%", background:pbg, color:pcol, display:"flex", alignItems:"center", justifyContent:"center", fontWeight:800, fontSize:12, fontFamily:"Nunito,sans-serif", flexShrink:0 }}>
+                <div style={{ width:38, height:38, borderRadius:"50%", background:pbg, color:pcol, display:"flex", alignItems:"center", justifyContent:"center", fontWeight:800, fontSize:12, fontFamily:"var(--font-ui)", flexShrink:0 }}>
                   {ini}
                 </div>
                 <div>
-                  <div style={{ fontSize:13, fontWeight:700, fontFamily:"Nunito,sans-serif" }}>
+                  <div style={{ fontSize:13, fontWeight:700, fontFamily:"var(--font-ui)" }}>
                     {e.prenom} {e.nom}
                   </div>
                   <div style={{ fontSize:11, color:T.text2 }}>{e.groupe?.nom}</div>
@@ -152,7 +152,7 @@ export default function Enfants() {
                 <button
                   onClick={() => navigate(`/edu/enfants/${e.id}`)}
                   title="Voir la fiche"
-                  style={{ padding:"6px 10px", borderRadius:8, background:T.tealLight, border:"none", cursor:"pointer", display:"flex", alignItems:"center", gap:4, fontSize:11, fontWeight:700, color:T.teal, fontFamily:"Nunito,sans-serif" }}>
+                  style={{ padding:"6px 10px", borderRadius:8, background:T.sapinLight, border:"none", cursor:"pointer", display:"flex", alignItems:"center", gap:4, fontSize:11, fontWeight:700, color:T.sapin, fontFamily:"var(--font-ui)" }}>
                   <Eye size={12}/> Fiche
                 </button>
 
@@ -160,7 +160,7 @@ export default function Enfants() {
                 <button
                   onClick={() => navigate("/edu/suivi", { state:{ enfantId:e.id, enfantNom:`${e.prenom} ${e.nom}` } })}
                   title="Saisir un suivi"
-                  style={{ padding:"6px 10px", borderRadius:8, background:T.coralLight, border:"none", cursor:"pointer", display:"flex", alignItems:"center", gap:4, fontSize:11, fontWeight:700, color:T.coral, fontFamily:"Nunito,sans-serif" }}>
+                  style={{ padding:"6px 10px", borderRadius:8, background:T.cielLight, border:"none", cursor:"pointer", display:"flex", alignItems:"center", gap:4, fontSize:11, fontWeight:700, color:T.ciel, fontFamily:"var(--font-ui)" }}>
                   <BookOpen size={12}/> Suivi
                 </button>
 

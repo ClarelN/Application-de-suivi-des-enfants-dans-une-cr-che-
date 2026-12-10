@@ -1,9 +1,9 @@
 import { T } from "../../constants/theme";
 
 const map = {
-  teal:   [T.tealLight,   T.tealDark],
-  coral:  [T.coralLight,  T.coralDark],
-  purple: [T.purpleLight, T.purpleDark],
+  teal:   [T.sapinLight,   T.sapinDark],
+  coral:  [T.cielLight,  T.cielDark],
+  purple: [T.encreLight, T.encreDark],
   amber:  [T.amberLight,  T.amber],
   danger: [T.dangerLight, T.danger],
   gray:   ["#F1EFE8",     T.text2],
@@ -15,7 +15,7 @@ export default function Badge({ children, color = "teal", dot }) {
     <span style={{
       display: "inline-flex", alignItems: "center", gap: 4,
       padding: "3px 10px", borderRadius: 20,
-      fontSize: 11, fontWeight: 700, fontFamily: "Nunito,sans-serif",
+      fontSize: 11, fontWeight: 700, fontFamily:"var(--font-ui)",
       background: bg, color: col,
     }}>
       {dot && <span style={{ width: 5, height: 5, borderRadius: "50%", background: col }}/>}

@@ -15,7 +15,7 @@ const FILTERS = [
   ["traites", "Traités", (i) => i.traite],
 ];
 
-const inputStyle = { width: "100%", padding: "10px 12px", borderRadius: 10, border: `1.5px solid ${T.border}`, fontSize: 14 };
+const inputStyle = { width: "100%", padding: "10px 12px", borderRadius:6, border: `1.5px solid ${T.border}`, fontSize: 14 };
 const labelStyle = { fontSize: 12, fontWeight: 700, color: T.text2, display: "block", marginBottom: 5 };
 
 const EMPTY_FORM = { enfant_id: "", type: "", description: "", gravite: "faible", date: todayISO() };
@@ -66,7 +66,7 @@ function IncidentForm({ enfants, onCreated }) {
             const active = form.gravite === value;
             return (
               <button key={value} type="button" aria-pressed={active} onClick={() => setForm((f) => ({ ...f, gravite: value }))}
-                style={{ flex: 1, padding: 9, borderRadius: 10, cursor: "pointer", fontSize: 13, fontWeight: 700,
+                style={{ flex: 1, padding: 9, borderRadius:6, cursor: "pointer", fontSize: 13, fontWeight: 700,
                   border: `2px solid ${active ? g.color : T.border}`, background: active ? g.bg : T.surface, color: active ? g.color : T.text2 }}>
                 {g.label}
               </button>
@@ -80,7 +80,7 @@ function IncidentForm({ enfants, onCreated }) {
         placeholder="Circonstances, soins apportés, parents prévenus…" style={{ ...inputStyle, resize: "vertical", marginBottom: 18 }} />
 
       <button type="submit" disabled={saving}
-        style={{ width: "100%", padding: 11, background: T.danger, color: "#fff", border: "none", borderRadius: 10,
+        style={{ width: "100%", padding: 11, background: T.danger, color: "#fff", border: "none", borderRadius:6,
           fontWeight: 800, fontSize: 14, cursor: saving ? "wait" : "pointer", opacity: saving ? 0.75 : 1 }}>
         {saving ? "Enregistrement…" : "Signaler l'incident"}
       </button>
@@ -122,7 +122,7 @@ export default function Incidents({ role = "edu" }) {
         <div role="group" aria-label="Filtrer les incidents" style={{ display: "flex", gap: 8 }}>
           {FILTERS.map(([key, label, test]) => (
             <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}
-              style={{ padding: "8px 16px", borderRadius: 10, fontWeight: 700, fontSize: 13, cursor: "pointer",
+              style={{ padding: "8px 16px", borderRadius:6, fontWeight: 700, fontSize: 13, cursor: "pointer",
                 border: `1px solid ${filter === key ? T.danger : T.border}`,
                 background: filter === key ? T.danger : T.surface, color: filter === key ? "#fff" : T.text2 }}>
               {label} ({incidents.data.filter(test).length})
@@ -131,7 +131,7 @@ export default function Incidents({ role = "edu" }) {
         </div>
         <button type="button" onClick={() => setFormOpen(true)}
           style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", background: T.danger,
-            color: "#fff", border: "none", borderRadius: 10, fontWeight: 700, fontSize: 13, cursor: "pointer" }}>
+            color: "#fff", border: "none", borderRadius:6, fontWeight: 700, fontSize: 13, cursor: "pointer" }}>
           <Plus size={15} aria-hidden="true" /> Signaler un incident
         </button>
       </div>
@@ -142,25 +142,25 @@ export default function Incidents({ role = "edu" }) {
           {visible.map((inc) => {
             const g = GRAVITE[inc.gravite] ?? GRAVITE.moyen;
             return (
-              <li key={inc.id} style={{ background: T.surface, borderRadius: 14, border: `1px solid ${T.border}`,
+              <li key={inc.id} style={{ background: T.surface, borderRadius:8, border: `1px solid ${T.border}`,
                 borderLeft: `4px solid ${inc.traite ? T.border : g.color}`, padding: "14px 16px",
                 display: "flex", gap: 14, alignItems: "flex-start", flexWrap: "wrap" }}>
-                <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 10, background: g.bg, display: "grid", placeItems: "center", flexShrink: 0 }}>
+                <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius:6, background: g.bg, display: "grid", placeItems: "center", flexShrink: 0 }}>
                   <AlertTriangle size={17} color={g.color} />
                 </span>
                 <div style={{ flex: 1, minWidth: 200 }}>
                   <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                     <h2 style={{ fontSize: 15, fontWeight: 800 }}>{inc.type}</h2>
                     <span style={{ background: g.bg, color: g.color, padding: "2px 9px", borderRadius: 20, fontSize: 11, fontWeight: 700 }}>{g.label}</span>
-                    {inc.traite && <span style={{ fontSize: 11, fontWeight: 700, color: T.tealDark }}>Traité</span>}
+                    {inc.traite && <span style={{ fontSize: 11, fontWeight: 700, color: T.sapinDark }}>Traité</span>}
                   </div>
                   <p style={{ fontSize: 12, color: T.text2, marginTop: 2 }}>{fullName(inc.enfant)}, {formatDate(inc.date)}</p>
                   {inc.description && <p style={{ fontSize: 13, marginTop: 6 }}>{inc.description}</p>}
                 </div>
                 {!inc.traite && (
                   <button type="button" onClick={() => marquerTraite(inc)} disabled={pending === inc.id}
-                    style={{ display: "flex", alignItems: "center", gap: 5, padding: "7px 12px", background: T.tealLight, color: T.tealDark,
-                      border: "none", borderRadius: 9, fontWeight: 700, fontSize: 12, cursor: "pointer", opacity: pending === inc.id ? 0.6 : 1 }}>
+                    style={{ display: "flex", alignItems: "center", gap: 5, padding: "7px 12px", background: T.sapinLight, color: T.sapinDark,
+                      border: "none", borderRadius:6, fontWeight: 700, fontSize: 12, cursor: "pointer", opacity: pending === inc.id ? 0.6 : 1 }}>
                     <Check size={13} aria-hidden="true" /> Marquer traité
                   </button>
                 )}

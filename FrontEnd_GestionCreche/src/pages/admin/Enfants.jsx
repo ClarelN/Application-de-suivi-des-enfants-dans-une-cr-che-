@@ -66,13 +66,13 @@ export default function AdminEnfants() {
       {/* Stats rapides */}
       <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:12, marginBottom:20 }}>
         {[
-          ["Total inscrits",   enfants.length,                                    T.purple, T.purpleLight],
-          ["Actifs",           enfants.filter(e => e.statut==="actif").length,    T.teal,   T.tealLight  ],
+          ["Total inscrits",   enfants.length,                                    T.encre, T.encreLight],
+          ["Actifs",           enfants.filter(e => e.statut==="actif").length,    T.sapin,   T.sapinLight  ],
           ["Avec allergies",   enfants.filter(e => e.allergie).length,            T.danger, T.dangerLight],
           ["Inactifs/Archivés",enfants.filter(e => e.statut!=="actif").length,    T.amber,  T.amberLight ],
         ].map(([label, val, color, bg]) => (
-          <div key={label} style={{ background:bg, borderRadius:12, padding:"12px 14px" }}>
-            <div style={{ fontSize:22, fontWeight:900, color, fontFamily:"Nunito,sans-serif" }}>{val}</div>
+          <div key={label} style={{ background:bg, borderRadius:6, padding:"12px 14px" }}>
+            <div style={{ fontSize:22, fontWeight:900, color, fontFamily:"var(--font-ui)" }}>{val}</div>
             <div style={{ fontSize:11, color:T.text2 }}>{label}</div>
           </div>
         ))}
@@ -84,13 +84,13 @@ export default function AdminEnfants() {
           <Search size={14} style={{ position:"absolute", left:11, top:"50%", transform:"translateY(-50%)", color:T.text3 }}/>
           <input value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}
             placeholder="Rechercher un enfant…"
-            style={{ width:"100%", padding:"9px 12px 9px 33px", borderRadius:10, border:`1.5px solid ${T.border}`, fontSize:13, fontFamily:"Nunito Sans,sans-serif", outline:"none", boxSizing:"border-box" }}/>
+            style={{ width:"100%", padding:"9px 12px 9px 33px", borderRadius:6, border:`1.5px solid ${T.border}`, fontSize:13, fontFamily:"inherit", outline:"none", boxSizing:"border-box" }}/>
         </div>
 
         <div style={{ position:"relative" }}>
           <Filter size={13} style={{ position:"absolute", left:10, top:"50%", transform:"translateY(-50%)", color:T.text3 }}/>
           <select value={groupe} onChange={e => { setGroupe(e.target.value); setPage(1); }}
-            style={{ padding:"9px 12px 9px 28px", borderRadius:10, border:`1.5px solid ${T.border}`, fontSize:13, fontFamily:"Nunito,sans-serif", background:T.surface }}>
+            style={{ padding:"9px 12px 9px 28px", borderRadius:6, border:`1.5px solid ${T.border}`, fontSize:13, fontFamily:"var(--font-ui)", background:T.surface }}>
             {groupes.map(g => <option key={g} value={g}>{g === "tous" ? "Tous les groupes" : g}</option>)}
           </select>
         </div>
@@ -98,11 +98,11 @@ export default function AdminEnfants() {
         <div style={{ display:"flex", gap:6 }}>
           {["tous","actif","inactif","archive"].map(s => (
             <button key={s} onClick={() => { setStatut(s); setPage(1); }} style={{
-              padding:"8px 12px", borderRadius:9,
-              background: statut===s ? T.purple : T.surface,
+              padding:"8px 12px", borderRadius:6,
+              background: statut===s ? T.encre : T.surface,
               color: statut===s ? "#fff" : T.text2,
               border:`1px solid ${T.border}`,
-              fontFamily:"Nunito,sans-serif", fontWeight:700, fontSize:12, cursor:"pointer",
+              fontFamily:"var(--font-ui)", fontWeight:700, fontSize:12, cursor:"pointer",
             }}>
               {s === "tous" ? "Tous" : s.charAt(0).toUpperCase()+s.slice(1)}
             </button>
@@ -111,8 +111,8 @@ export default function AdminEnfants() {
 
         <button onClick={() => navigate("/admin/enfants/nouveau")} style={{
           display:"flex", alignItems:"center", gap:6,
-          padding:"9px 16px", background:T.teal, color:"#fff",
-          border:"none", borderRadius:10, fontFamily:"Nunito,sans-serif",
+          padding:"9px 16px", background:T.sapin, color:"#fff",
+          border:"none", borderRadius:6, fontFamily:"var(--font-ui)",
           fontWeight:700, fontSize:13, cursor:"pointer",
         }}>
           <Plus size={14}/> Inscrire un enfant
@@ -120,13 +120,13 @@ export default function AdminEnfants() {
       </div>
 
       {/* Tableau */}
-      <div style={{ background:T.surface, borderRadius:14, border:`1px solid ${T.border}`, overflow:"hidden" }}>
+      <div style={{ background:T.surface, borderRadius:8, border:`1px solid ${T.border}`, overflow:"hidden" }}>
         <div style={{ overflowX:"auto" }}>
           <table style={{ width:"100%", borderCollapse:"collapse", minWidth:500 }}>
             <thead>
               <tr style={{ background:T.bg, borderBottom:`2px solid ${T.border}` }}>
                 {[["Enfant",""],["Groupe","ae-col-hide"],["Âge","ae-col-hide"],["Allergie","ae-col-hide"],["Statut",""],["Actions",""]].map(([h, cls]) => (
-                  <th key={h} className={cls} style={{ padding:"10px 14px", textAlign:"left", fontSize:11, fontWeight:700, color:T.text2, textTransform:"uppercase", letterSpacing:"0.06em" }}>{h}</th>
+                  <th key={h} className={cls} style={{ padding:"10px 14px", textAlign:"left", fontSize:11, fontWeight:700, color:T.text2 }}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -135,7 +135,7 @@ export default function AdminEnfants() {
                 <tr><td colSpan={6} style={{ textAlign:"center", padding:32, color:T.text2 }}>Chargement…</td></tr>
               ) : error ? (
                 <tr><td colSpan={6} style={{ textAlign:"center", padding:32, color:T.danger }}>
-                  {error} <button type="button" onClick={reload} style={{ marginLeft:8, background:"none", border:"none", color:T.purple, fontWeight:700, cursor:"pointer" }}>Réessayer</button>
+                  {error} <button type="button" onClick={reload} style={{ marginLeft:8, background:"none", border:"none", color:T.encre, fontWeight:700, cursor:"pointer" }}>Réessayer</button>
                 </td></tr>
               ) : paginated.length === 0 ? (
                 <tr><td colSpan={6} style={{ textAlign:"center", padding:32, color:T.text2 }}>Aucun enfant trouvé</td></tr>
@@ -145,17 +145,17 @@ export default function AdminEnfants() {
                   <tr key={e.id} style={{ borderBottom:`1px solid ${T.border}` }}>
                     <td style={{ padding:"11px 14px" }}>
                       <div style={{ display:"flex", alignItems:"center", gap:10 }}>
-                        <div style={{ width:36, height:36, borderRadius:"50%", background:T.tealLight, color:T.tealDark, display:"flex", alignItems:"center", justifyContent:"center", fontWeight:800, fontSize:12, fontFamily:"Nunito,sans-serif", flexShrink:0 }}>
+                        <div style={{ width:36, height:36, borderRadius:"50%", background:T.sapinLight, color:T.sapinDark, display:"flex", alignItems:"center", justifyContent:"center", fontWeight:800, fontSize:12, fontFamily:"var(--font-ui)", flexShrink:0 }}>
                           {ini}
                         </div>
                         <div>
-                          <div style={{ fontSize:13, fontWeight:700, fontFamily:"Nunito,sans-serif" }}>{e.prenom} {e.nom}</div>
+                          <div style={{ fontSize:13, fontWeight:700, fontFamily:"var(--font-ui)" }}>{e.prenom} {e.nom}</div>
                           <div style={{ fontSize:11, color:T.text2 }}>{e.sexe === "M" ? "Garçon" : "Fille"}</div>
                         </div>
                       </div>
                     </td>
                     <td className="ae-col-hide" style={{ padding:"11px 14px" }}>
-                      <span style={{ background:T.purpleLight, color:T.purpleDark, padding:"3px 10px", borderRadius:20, fontSize:11, fontWeight:700 }}>
+                      <span style={{ background:T.encreLight, color:T.encreDark, padding:"3px 10px", borderRadius:20, fontSize:11, fontWeight:700 }}>
                         {e.groupe?.nom || "—"}
                       </span>
                     </td>
@@ -168,16 +168,16 @@ export default function AdminEnfants() {
                         : <span style={{ color:T.text3 }}>—</span>}
                     </td>
                     <td style={{ padding:"11px 14px" }}>
-                      <span style={{ background:e.statut==="actif"?T.tealLight:T.bg, color:e.statut==="actif"?T.tealDark:T.text2, padding:"3px 10px", borderRadius:20, fontSize:11, fontWeight:700, display:"inline-flex", alignItems:"center", gap:4 }}>
-                        <span style={{ width:5, height:5, borderRadius:"50%", background:e.statut==="actif"?T.teal:T.text3 }}/>
+                      <span style={{ background:e.statut==="actif"?T.sapinLight:T.bg, color:e.statut==="actif"?T.sapinDark:T.text2, padding:"3px 10px", borderRadius:20, fontSize:11, fontWeight:700, display:"inline-flex", alignItems:"center", gap:4 }}>
+                        <span style={{ width:5, height:5, borderRadius:"50%", background:e.statut==="actif"?T.sapin:T.text3 }}/>
                         {e.statut || "actif"}
                       </span>
                     </td>
                     <td style={{ padding:"11px 14px" }}>
                       <div style={{ display:"flex", gap:5 }}>
                         <button onClick={() => navigate(`/admin/enfants/${e.id}`)}
-                          style={{ padding:"5px 8px", borderRadius:7, background:T.tealLight, border:"none", cursor:"pointer", display:"flex" }}>
-                          <Eye size={13} color={T.teal}/>
+                          style={{ padding:"5px 8px", borderRadius:7, background:T.sapinLight, border:"none", cursor:"pointer", display:"flex" }}>
+                          <Eye size={13} color={T.sapin}/>
                         </button>
                         <button onClick={() => navigate(`/admin/enfants/${e.id}/modifier`)}
                           style={{ padding:"5px 8px", borderRadius:7, background:T.amberLight, border:"none", cursor:"pointer", display:"flex" }}>
