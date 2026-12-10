@@ -18,9 +18,7 @@ class EnfantApiController extends Controller
 
         $enfants = Enfant::with('groupe', 'personnesAutorisees')
             ->when($request->groupe_id, fn ($q, $groupeId) => $q->where('groupe_id', $groupeId))
-            // Un éducateur ne voit que les enfants de ses groupes.
-            ->when($request->user()->role === 'educateur', fn ($q) => $q
-                ->whereIn('groupe_id', $request->user()->groupes()->pluck('groupes.id')))
+            ->visiblesPar($request->user())
             ->orderBy('nom')
             ->orderBy('prenom')
             ->paginate($request->integer('per_page', 100));
@@ -45,8 +43,10 @@ class EnfantApiController extends Controller
         return (new EnfantResource($enfant->load('groupe')))->response()->setStatusCode(201);
     }
 
-    public function show(Enfant $enfant)
+    public function show(Request $request, Enfant $enfant)
     {
+        abort_unless($request->user()->peutSuivre($enfant), 403, 'Cet enfant ne fait pas partie de vos groupes.');
+
         $enfant->load('groupe', 'personnesAutorisees');
         return new EnfantResource($enfant);
     }

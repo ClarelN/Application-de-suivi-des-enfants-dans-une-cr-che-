@@ -58,4 +58,17 @@ class Utilisateur extends Authenticatable
     {
         return $this->belongsToMany(Groupe::class, 'educateur_groupe', 'educateur_id', 'groupe_id');
     }
+
+    /**
+     * Un administrateur voit tous les enfants ; un éducateur, ceux de ses groupes.
+     */
+    public function peutSuivre(Enfant $enfant): bool
+    {
+        return match ($this->role) {
+            'administrateur' => true,
+            'educateur'      => $enfant->groupe_id !== null
+                && $this->groupes()->whereKey($enfant->groupe_id)->exists(),
+            default          => false,
+        };
+    }
 }

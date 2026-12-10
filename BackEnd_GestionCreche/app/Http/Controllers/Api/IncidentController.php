@@ -13,6 +13,7 @@ class IncidentController extends Controller
     public function index(Request $request)
     {
         $incidents = Incident::with('enfant')
+            ->whereHas('enfant', fn ($q) => $q->visiblesPar($request->user()))
             ->when($request->has('traite'), fn ($q) => $q->where('traite', $request->boolean('traite')))
             ->latest('date')
             ->paginate(20);

@@ -4,7 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class DatabaseSeeder extends Seeder
 {
@@ -12,7 +12,8 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS=0;');
+        // Portable MySQL / SQLite, contrairement à SET FOREIGN_KEY_CHECKS.
+        Schema::disableForeignKeyConstraints();
 
         $this->call([
             GroupeSeeder::class,
@@ -28,6 +29,6 @@ class DatabaseSeeder extends Seeder
             StockLogistiqueSeeder::class,
         ]);
 
-        DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+        Schema::enableForeignKeyConstraints();
     }
 }

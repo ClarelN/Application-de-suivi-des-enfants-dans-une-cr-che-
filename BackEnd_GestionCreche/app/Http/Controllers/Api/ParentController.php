@@ -85,7 +85,7 @@ class ParentController extends Controller
 
         $factures = \App\Models\Facture::with(['enfant', 'paiements'])
             ->whereIn('enfant_id', $enfantIds)
-            ->latest()
+            ->orderByDesc('annee')->orderByDesc('mois')
             ->paginate(20);
 
         return FactureResource::collection($factures);

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -73,5 +74,18 @@ class Enfant extends Model
     public function suivisJournaliers()
     {
         return $this->hasMany(SuiviJournalier::class);
+    }
+
+    /**
+     * Restreint aux enfants qu'un utilisateur peut suivre :
+     * tous pour un administrateur, ceux de ses groupes pour un éducateur.
+     */
+    public function scopeVisiblesPar(Builder $query, Utilisateur $utilisateur): Builder
+    {
+        return match ($utilisateur->role) {
+            'administrateur' => $query,
+            'educateur'      => $query->whereIn('groupe_id', $utilisateur->groupes()->pluck('groupes.id')),
+            default          => $query->whereRaw('1 = 0'),
+        };
     }
 }
